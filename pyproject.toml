@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weather-pipeline"
+version = "0.1.0"
+description = "Hourly weather for ten Illinois cities: Open-Meteo to PostgreSQL."
+requires-python = ">=3.11"
+# Exact versions, matching the Airflow 2.10.5 constraints file for Python 3.11
+# so the package installs cleanly into the Airflow image.
+dependencies = [
+    "psycopg2-binary==2.9.10",
+    "PyYAML==6.0.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -1,0 +1,157 @@
+name: il-weather-pipeline
+
+# Settings every container that runs pipeline code needs.
+x-pipeline-env: &pipeline-env
+  WEATHER_SOURCE: ${WEATHER_SOURCE:-api}
+  WEATHER_DB_HOST: postgres
+  WEATHER_DB_PORT: "5432"
+  WEATHER_APP_PASSWORD: ${WEATHER_APP_PASSWORD}
+  WEATHER_READER_PASSWORD: ${WEATHER_READER_PASSWORD}
+  WEATHER_PROJECT_ROOT: /opt/project
+
+x-airflow-common: &airflow-common
+  image: il-weather-airflow:local
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  environment: &airflow-env
+    <<: *pipeline-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # Enough for two cities at a time plus the other tasks, and light on memory.
+    AIRFLOW__CORE__PARALLELISM: "4"
+    # Left empty on purpose: the pipeline stores no Airflow connections or
+    # variables, so there is nothing to encrypt.
+    AIRFLOW__CORE__FERNET_KEY: ""
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}
+    AIRFLOW__WEBSERVER__WORKERS: "2"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+  volumes:
+    - .:/opt/project
+    - airflow-logs:/opt/airflow/logs
+
+services:
+  postgres:
+    image: postgres:16.9-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      WEATHER_APP_PASSWORD: ${WEATHER_APP_PASSWORD}
+      WEATHER_READER_PASSWORD: ${WEATHER_READER_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP, so the check stays red while the first-start scripts run on
+      # the temporary socket-only server.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # Applies sql/ddl/ to the pipeline databases, then exits. Files that were
+  # already applied are skipped, so this is safe on every start.
+  schema-init:
+    <<: *airflow-common
+    entrypoint: ["python", "-m", "weather_pipeline.cli"]
+    command: ["apply-schema", "--all"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # Creates or upgrades Airflow's metadata tables and the web login, then exits.
+  airflow-init:
+    <<: *airflow-common
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    command: ["version"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: ["scheduler"]
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: ["webserver"]
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  dashboard:
+    image: il-weather-dashboard:local
+    build:
+      context: .
+      dockerfile: docker/dashboard/Dockerfile
+    environment:
+      WEATHER_SOURCE: ${WEATHER_SOURCE:-api}
+      WEATHER_DB_HOST: postgres
+      WEATHER_DB_PORT: "5432"
+      WEATHER_READER_PASSWORD: ${WEATHER_READER_PASSWORD}
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    volumes:
+      - ./dashboard:/app/dashboard
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # Not started by `docker compose up`. Run with `make test`.
+  test:
+    <<: *airflow-common
+    profiles: ["test"]
+    working_dir: /opt/project
+    entrypoint: ["python", "-m", "pytest"]
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  pgdata:
+  airflow-logs:

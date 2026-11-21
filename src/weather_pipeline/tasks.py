@@ -1,0 +1,251 @@
+"""The pipeline's steps, as plain functions the DAG calls.
+
+This module is the meeting point between the DAG and the code behind it. The
+DAG calls nothing else, and nothing here imports Airflow, so every step can
+also be run from the command line or a test.
+
+Each function takes the run's :class:`RunContext` and returns a
+:class:`StepResult` with its counts, which end up in ``ops.task_metrics``.
+Raise an exception to fail the step; the DAG records the message.
+
+The bodies below are placeholders that do no work. The owner of each area
+replaces a body with a call into their own package and keeps the signature:
+
+==========================  ================================
+``resolve_clock``           ingestion (sample manifest)
+``sync_locations``          ingestion
+``extract_archive``         ingestion
+``extract_forecast``        ingestion
+``transform``               database and SQL
+``run_quality_checks``      quality
+==========================  ================================
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import asdict, dataclass, field
+from datetime import date, datetime, timezone
+from typing import Any
+
+from weather_pipeline.config import Settings, get_settings
+
+log = logging.getLogger(__name__)
+
+
+# --------------------------------------------------------------------------
+# Shared types
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RunContext:
+    """What every step needs to know about the run it belongs to.
+
+    ``as_of`` is the pipeline's "now": the real time for an API run, and the
+    sample set's ``as_of`` in sample mode. Use it for the provisional/final
+    rule and for freshness checks. ``started_at`` is always the real clock and
+    is only for timing.
+    """
+
+    dag_id: str
+    run_id: str
+    run_type: str  # "scheduled" or "backfill"
+    window_start: date
+    window_end: date
+    source_mode: str  # "api" or "sample"
+    started_at: datetime
+    as_of: datetime
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-safe form, for passing between Airflow tasks."""
+        return {
+            "dag_id": self.dag_id,
+            "run_id": self.run_id,
+            "run_type": self.run_type,
+            "window_start": self.window_start.isoformat(),
+            "window_end": self.window_end.isoformat(),
+            "source_mode": self.source_mode,
+            "started_at": self.started_at.isoformat(),
+            "as_of": self.as_of.isoformat(),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "RunContext":
+        return cls(
+            dag_id=data["dag_id"],
+            run_id=data["run_id"],
+            run_type=data["run_type"],
+            window_start=date.fromisoformat(data["window_start"]),
+            window_end=date.fromisoformat(data["window_end"]),
+            source_mode=data["source_mode"],
+            started_at=datetime.fromisoformat(data["started_at"]),
+            as_of=datetime.fromisoformat(data["as_of"]),
+        )
+
+
+@dataclass(frozen=True)
+class StepResult:
+    """Counts a step reports. Leave a field at 0 if it does not apply."""
+
+    rows_in: int = 0
+    rows_out: int = 0
+    api_calls: int = 0
+
+    def to_dict(self) -> dict[str, int]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class LocationSyncResult:
+    """``sync_locations`` returns the cities to fetch as well as its counts.
+
+    Each location is a small JSON-safe dict with at least ``name``, ``admin1``
+    and ``country_code``; ``location_id`` is the key in ``core.locations``.
+    """
+
+    locations: list[dict[str, Any]]
+    metrics: StepResult = field(default_factory=StepResult)
+
+
+@dataclass(frozen=True)
+class Clock:
+    """The pipeline's "now", and in sample mode the dates the sample covers."""
+
+    as_of: datetime
+    available_start: date | None = None
+    available_end: date | None = None
+
+
+class SampleDataMissing(RuntimeError):
+    """Sample mode was requested but ``data/sample/`` has no usable manifest."""
+
+
+# --------------------------------------------------------------------------
+# Steps
+# --------------------------------------------------------------------------
+
+# Used only until config/locations.yaml exists. The cities are those listed in
+# the Project Blueprint.
+_BLUEPRINT_CITIES = (
+    "Chicago",
+    "Evanston",
+    "Rockford",
+    "Moline",
+    "Peoria",
+    "Bloomington",
+    "Champaign",
+    "Springfield",
+    "Quincy",
+    "Carbondale",
+)
+
+
+def resolve_clock(settings: Settings | None = None, now: datetime | None = None) -> Clock:
+    """Return the pipeline's "now" for the current source mode.
+
+    API mode: the real UTC time, with no limit on dates.
+
+    Sample mode: read from ``data/sample/manifest.json``, which must provide
+    ``as_of`` (an ISO timestamp) and ``window_start`` / ``window_end`` (ISO
+    dates, the range the saved responses cover). Without this a replay years
+    later would see every sample hour as ancient.
+    """
+    settings = settings or get_settings()
+    if settings.source_mode == "api":
+        return Clock(as_of=now or datetime.now(timezone.utc))
+
+    manifest_path = settings.sample_dir / "manifest.json"
+    if not manifest_path.exists():
+        raise SampleDataMissing(
+            f"WEATHER_SOURCE=sample but {manifest_path} does not exist"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        as_of = datetime.fromisoformat(str(manifest["as_of"]).replace("Z", "+00:00"))
+        start = date.fromisoformat(manifest["window_start"])
+        end = date.fromisoformat(manifest["window_end"])
+    except (KeyError, ValueError) as exc:
+        raise SampleDataMissing(
+            f"{manifest_path} needs as_of, window_start and window_end: {exc}"
+        ) from exc
+    if as_of.tzinfo is None:
+        as_of = as_of.replace(tzinfo=timezone.utc)
+    return Clock(as_of=as_of, available_start=start, available_end=end)
+
+
+def _configured_locations(settings: Settings) -> list[dict[str, Any]]:
+    path = settings.config_dir / "locations.yaml"
+    if path.exists():
+        import yaml
+
+        entries = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get(
+            "locations", []
+        )
+    else:
+        entries = [
+            {"name": name, "admin1": "Illinois", "country_code": "US"}
+            for name in _BLUEPRINT_CITIES
+        ]
+    return [
+        {
+            "location_id": None,
+            "name": entry["name"],
+            "admin1": entry["admin1"],
+            "country_code": entry["country_code"],
+        }
+        for entry in entries
+    ]
+
+
+def sync_locations(ctx: RunContext) -> LocationSyncResult:
+    """Geocode the configured cities that are not stored yet; return them all.
+
+    Placeholder: returns the configured cities without geocoding or storing
+    them, so ``location_id`` is ``None``.
+    """
+    locations = _configured_locations(get_settings())
+    log.info("placeholder sync_locations: %d cities", len(locations))
+    return LocationSyncResult(locations=locations)
+
+
+def extract_archive(ctx: RunContext, location: dict[str, Any]) -> StepResult:
+    """Fetch one city's history for the run's window into ``raw.api_responses``.
+
+    Placeholder: does nothing.
+    """
+    log.info(
+        "placeholder extract_archive: %s, %s to %s",
+        location["name"],
+        ctx.window_start,
+        ctx.window_end,
+    )
+    return StepResult()
+
+
+def extract_forecast(ctx: RunContext, locations: list[dict[str, Any]]) -> StepResult:
+    """Fetch the seven-day forecast for every city into ``raw.api_responses``.
+
+    Placeholder: does nothing.
+    """
+    log.info("placeholder extract_forecast: %d cities", len(locations))
+    return StepResult()
+
+
+def transform(ctx: RunContext) -> StepResult:
+    """Load staging from this run's responses and rebuild the affected days.
+
+    Placeholder: does nothing.
+    """
+    log.info("placeholder transform for run %s", ctx.run_id)
+    return StepResult()
+
+
+def run_quality_checks(ctx: RunContext) -> StepResult:
+    """Run the checks, store every result, and raise if a blocking one fails.
+
+    Placeholder: does nothing.
+    """
+    log.info("placeholder run_quality_checks for run %s", ctx.run_id)
+    return StepResult()
