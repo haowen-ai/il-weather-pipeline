@@ -27,7 +27,7 @@ notebook read from the database.
 |---|---|
 | Read data from an API | Three Open-Meteo endpoints: geocoding, historical archive, forecast |
 | Store API data in a database | PostgreSQL, in raw, staging, and mart layers |
-| A DAG that measures the pipeline from start to finish | Two Airflow DAGs. Each run stores its duration, per-task timings, row counts, and check results in an `ops` schema, which the dashboard displays |
+| A DAG that measures the pipeline from start to finish | One Airflow DAG handles both the daily load and the historical backfill. Each run stores its duration, per-task timings, row counts, and check results in an `ops` schema, which the dashboard displays |
 | A repository new users can run easily | Docker Compose provides the whole runtime. Setup is three commands, and we verify them on a machine that has never seen the project |
 | Key insights from EDA | A notebook that works through the six questions in section 6 |
 | Runs now and in 5 years | Pinned versions, no API key, and a sample mode that replays saved API responses without network access. Section 9 states what this does and does not cover |
@@ -190,7 +190,7 @@ We consider the project finished when all of these hold:
   a second time over the same dates leaves the hourly and daily tables with the
   same keys and row counts; only the raw-response and run-history tables grow.
   Replaying identical responses in sample mode reproduces identical values.
-- The daily DAG succeeds on two consecutive days and creates no duplicate
+- The scheduled run succeeds on two consecutive days and creates no duplicate
   city-hours.
 - Every blocking quality check passes, and the results are in `ops.dq_results`.
 - Every run has one row in `ops.pipeline_runs` and one row per task instance in

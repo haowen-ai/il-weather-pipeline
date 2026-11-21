@@ -27,7 +27,7 @@
   <!-- Airflow -->
   <rect x="320" y="70" width="586" height="64" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
   <text x="613" y="97" text-anchor="middle" font-weight="bold" fill="#164e63">Apache Airflow</text>
-  <text x="613" y="118" text-anchor="middle" font-size="12" fill="#155e75">scheduler + web UI (port 8080) · DAGs: weather_backfill, weather_daily</text>
+  <text x="613" y="118" text-anchor="middle" font-size="12" fill="#155e75">scheduler + web UI (port 8080) · DAG: illinois_weather</text>
 
   <!-- Pipeline package -->
   <rect x="320" y="176" width="586" height="100" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>

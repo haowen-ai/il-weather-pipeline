@@ -57,8 +57,7 @@ il-weather-pipeline/
 │   ├── locations.yaml          # the ten cities
 │   └── pipeline.yaml           # variables, dates, pacing, check thresholds
 ├── dags/
-│   ├── weather_backfill.py
-│   └── weather_daily.py
+│   └── illinois_weather.py
 ├── docker/
 │   ├── airflow/Dockerfile
 │   └── dashboard/Dockerfile
@@ -252,9 +251,9 @@ can never undo a newer value.
 ### `staging.weather_forecast_hourly`
 
 Forecast hours for the next seven days, keyed by (`location_id`, `valid_at`)
-with the same measure columns plus `issued_at`. A daily run replaces its
-contents once forecasts for all ten cities have been fetched. The backfill DAG
-does not fetch forecasts and leaves this table alone.
+with the same measure columns plus `issued_at`. Each run replaces its
+contents once forecasts for all ten cities have been fetched; if any city's
+forecast is missing, the table is left as it was.
 
 ### Marts
 
@@ -295,7 +294,7 @@ baseline, not a climate normal, because six years is too short for one.
 
 | Table | One row per | Columns |
 |---|---|---|
-| `ops.pipeline_runs` | DAG run | `dag_id`, `run_id`, `logical_date`, `source_mode`, `started_at`, `ended_at`, `duration_s`, `status` |
+| `ops.pipeline_runs` | DAG run | `dag_id`, `run_id`, `run_type`, `window_start`, `window_end`, `logical_date`, `source_mode`, `started_at`, `ended_at`, `duration_s`, `status` |
 | `ops.task_metrics` | task instance: (`dag_id`, `run_id`, `task_id`, `map_index`) | `try_number`, `state`, `started_at`, `ended_at`, `duration_s`, `rows_in`, `rows_out`, `api_calls`, `error` |
 | `ops.dq_results` | check per run | `run_id`, `check_name`, `severity`, `passed`, `observed_value`, `threshold`, `details`, `checked_at` |
 
@@ -303,14 +302,39 @@ baseline, not a climate normal, because six years is too short for one.
 
 ![DAG task order](img/dag.svg)
 
-| DAG | Schedule | What it loads |
-|---|---|---|
-| `weather_backfill` | Triggered by hand | `backfill.start_date` to today; the range can be narrowed with run parameters |
-| `weather_daily` | Daily | The last 14 days of archive data and the next 7 days of forecast |
+One DAG, `illinois_weather`, does both the daily load and the historical
+backfill. The only difference between the two is the date window, so they share
+every task.
 
-Both DAGs call the same functions. `extract_archive` is a mapped task, one
-instance per city, limited to two at a time. `transform` loads staging and
-rebuilds the affected daily rows in a single transaction.
+| How the run starts | `run_type` | Archive window |
+|---|---|---|
+| On schedule, once a day | `scheduled` | The last 14 days (`daily.archive_refresh_days`) |
+| Triggered by hand with `start_date`, and optionally `end_date` | `backfill` | The dates given; `end_date` defaults to today |
+
+The first load of history is a backfill run with `start_date` set to
+`2021-01-01`. Every run, of either type, also fetches the seven-day forecast.
+
+`run_type` is our own label, stored in `ops.pipeline_runs`; Airflow itself only
+distinguishes scheduled from manual runs. The first task reads the trigger
+parameters, works out the window once from the time the run actually starts,
+and saves both, so every later task uses the same dates. A manual trigger
+without `start_date` is treated like a scheduled run. If the pipeline is off
+for more than 14 days, the gap is filled with a backfill run.
+
+We considered a separate backfill DAG and decided against it. Two DAGs could
+run at the same moment and rewrite the same rows, which would need a database
+lock to prevent. With one DAG, `max_active_runs = 1` is enough: a backfill
+triggered while the daily run is in progress waits its turn. The command-line
+entry points used during development are not covered by that limit and should
+not be run while a DAG run is writing. We also do not use
+Airflow's catch-up to load history, because replaying one run per day would
+mean more than two thousand runs and far more API calls than fetching a year
+per request.
+
+`extract_archive` is a mapped task, one instance per city, limited to two at a
+time; in a backfill each instance fetches its city one calendar year per
+request. `transform` loads staging and rebuilds the affected daily rows in a
+single transaction.
 
 **How the run is measured.** Airflow already records the state, start, end, and
 attempt number of every task instance. Each task additionally returns its own
@@ -321,9 +345,13 @@ started because something upstream failed are still recorded. For a retried
 task we keep the final attempt and its `try_number`.
 
 `finish_run` cannot record its own end time while it is still running. A
-DAG-level completion callback, which Airflow calls once the run is over, adds
+DAG-level completion callback, registered for both success and failure, adds
 the row for `finish_run` and writes the run's final status, end time, and
 duration to `ops.pipeline_runs`.
+
+Each run's `run_type` and date window are stored with it. A backfill fetches
+years of data and a scheduled run fetches two weeks, so the pipeline health
+page reports the two separately instead of averaging them together.
 
 **Failures stay visible.** `finish_run` must run even when an earlier task
 fails, so it uses the `all_done` trigger rule. That rule only looks at direct
@@ -333,15 +361,8 @@ cities were still being fetched. Airflow decides a run's overall state from its
 final tasks, which would make a broken run look successful, so after committing
 the metrics `finish_run` raises an error if any other task failed.
 
-**The two DAGs can run at once.** `max_active_runs = 1` stops a DAG from
-overlapping with itself but not with the other DAG. `transform` therefore takes
-a PostgreSQL advisory lock for the length of its transaction, so a backfill and
-a daily run cannot rewrite the same rows at the same time.
-
-Other settings: two retries per task, and `catchup = False`, because history
-comes from the backfill DAG rather than from Airflow replaying past schedules.
-A blocking quality check fails the run; a warning is recorded and the run
-continues.
+Other settings: two retries per task and `catchup = False`. A blocking quality
+check fails the run; a warning is recorded and the run continues.
 
 ## 8. Transformation SQL
 
@@ -355,9 +376,9 @@ and each city-hour is reduced to one row. Values that look wrong are not
 corrected or removed. They stay in the table and are reported by the quality
 checks, because silently altering a value would hide a problem with the source.
 
-Order within the `transform` transaction: take the advisory lock, upsert
-staging (section 6), replace the forecast table (daily runs only), find the
-affected local dates, delete and re-insert those dates in `mart.weather_daily`.
+Order within the `transform` transaction: upsert staging (section 6), replace
+the forecast table, find the affected local dates, delete and re-insert those
+dates in `mart.weather_daily`.
 
 ## 9. Data quality checks
 
@@ -366,8 +387,8 @@ affected local dates, delete and re-insert those dates in `mart.weather_daily`.
 | Completeness | 24 rows per city for every completed UTC day in the run's window | Fail the run |
 | Uniqueness | No repeated (`location_id`, `observed_at`) | Fail the run |
 | All cities present | Every configured city has rows in the window | Fail the run |
-| Freshness (daily DAG) | Newest hour is within the configured lag of "now" (`as_of` in sample mode) | Fail the run |
-| Coverage (backfill DAG) | Every city has rows through the end date the run requested | Fail the run |
+| Freshness (scheduled runs) | Newest hour is within the configured lag of "now" (`as_of` in sample mode) | Fail the run |
+| Coverage (backfill runs) | Every city has rows through the end date the run requested | Fail the run |
 | Reconciliation | `hours_present` summed over `mart.weather_daily` equals the staging row count for the same dates | Fail the run |
 | Null rate | Share of nulls per measure is under its threshold | Warn |
 | Temperature range | −50 to 55 °C | Warn |
@@ -402,7 +423,8 @@ git clone <repository-url>
 cd il-weather-pipeline
 cp .env.example .env
 docker compose up -d
-docker compose exec airflow-scheduler airflow dags trigger weather_backfill
+docker compose exec airflow-scheduler airflow dags trigger illinois_weather \
+  --conf '{"start_date": "2021-01-01"}'
 ```
 
 `docker compose up` starts PostgreSQL, applies the schema, initialises
@@ -424,7 +446,7 @@ and stated in the README.
 |---|---|
 | Unit | Config validation, URL building, response parsing, the geocoding match rule, date chunking, the provisional/final rule |
 | SQL | Against a temporary PostgreSQL container with a small fixture: one winner per city-hour, an older response not overwriting a newer one, repeat loads, daily aggregation across both daylight-saving changes |
-| DAG | Both DAGs import and have the expected task order; `finish_run` fails when an upstream task fails |
+| DAG | The DAG imports and has the expected task order; a run with no parameters uses the 14-day window and one with `start_date` uses the given dates; `finish_run` fails when an upstream task fails |
 | End to end | A sample-mode run on a fresh clone, followed by assertions on row counts and check results |
 
 ## 13. Build order
@@ -439,7 +461,8 @@ and stated in the README.
 5. Full backfill for ten cities from the command line, run twice to confirm
    the second run adds no city-hours.
 6. Quality checks and the `ops` tables.
-7. Airflow added to Compose; both DAGs; `finish_run` and the failure test.
+7. Airflow added to Compose; the DAG with both run types; `finish_run` and the
+   failure test.
 8. Dashboard, all four pages.
 9. README, then a clean-clone run on a second machine with time and memory
    measured.

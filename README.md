@@ -16,7 +16,7 @@ be added here once the pipeline runs end to end.
 | Document | What it covers |
 |---|---|
 | [Project Blueprint](docs/PROJECT_BLUEPRINT.md) | What we are building and why: scope, data, EDA questions, acceptance criteria |
-| [Technical Design](docs/TECHNICAL_DESIGN.md) | How it is built: architecture, data model, DAGs, quality checks, build order |
+| [Technical Design](docs/TECHNICAL_DESIGN.md) | How it is built: architecture, data model, the DAG, quality checks, build order |
 | [Team Roles](docs/TEAM_ROLES.md) | Who owns what |
 | [Contributing](CONTRIBUTING.md) | Branches, pull requests, commits |
 

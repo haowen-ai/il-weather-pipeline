@@ -12,7 +12,7 @@ Technical Design.
 | Project lead and QA | _to be assigned_ | Keeps scope and schedule, reviews and merges, owns checks, tests, and the README |
 | Ingestion engineer | _to be assigned_ | Gets data from Open-Meteo into the raw table |
 | Database and SQL engineer | _to be assigned_ | Schema, staging load, marts |
-| Platform engineer | _to be assigned_ | Docker Compose, Airflow DAGs, run metrics |
+| Platform engineer | _to be assigned_ | Docker Compose, the Airflow DAG, run metrics |
 | Analyst and presentation lead | _to be assigned_ | EDA notebook, dashboard, slides |
 
 ## Project lead and QA
@@ -58,7 +58,8 @@ Owns: `docker-compose.yml`, `docker/`, `dags/`,
 
 - Compose services, health checks, and start-up order (§11).
 - Pinned image tags and Python package versions.
-- Both DAGs, the mapped extraction task, and the advisory lock (§7).
+- The DAG with its scheduled and backfill run types, and the mapped extraction
+  task (§7).
 - `finish_run`, the completion callback, and the `ops` metrics they write.
 - DAG tests, including the case where an upstream task fails.
 
@@ -89,7 +90,7 @@ remove most of it:
 |---|---|---|
 | 1 | Compose with PostgreSQL, schema applied, sample responses committed | Everyone |
 | 2 | One city flows raw → staging → daily mart from the command line | Analyst starts EDA and dashboard on real tables |
-| 3 | Full backfill, quality checks, both DAGs, metrics | Pipeline health page, slides on pipeline metrics |
+| 3 | Full backfill, quality checks, the DAG, metrics | Pipeline health page, slides on pipeline metrics |
 | 4 | Dashboard, notebook, README, clean-clone test | Presentation rehearsal |
 
 Working conventions — branches, pull requests, commit messages — are in
