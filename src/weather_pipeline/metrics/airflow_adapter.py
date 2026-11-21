@@ -2,7 +2,7 @@
 
 Airflow already knows the state, start, end and attempt number of every task
 instance. Each task adds its own counts as an XCom. ``finish_run`` joins the
-two and writes ``ops.task_metrics``; a DAG-level callback adds the row for
+two and writes ``ops.task_metrics``; the DAG-level callbacks add the row for
 ``finish_run`` itself and closes the run. See section 7 of the Technical
 Design, "How the run is measured".
 
@@ -221,12 +221,25 @@ def _ensure_run_row(conn, dag_run, params, source_mode: str) -> None:
 # --------------------------------------------------------------------------
 
 
-def on_dag_run_complete(context: Mapping[str, Any]) -> None:
+def on_dag_run_success(context: Mapping[str, Any]) -> None:
+    """DAG-level success callback."""
+    _close_run(context, store.SUCCESS)
+
+
+def on_dag_run_failure(context: Mapping[str, Any]) -> None:
+    """DAG-level failure callback."""
+    _close_run(context, store.FAILED)
+
+
+def _close_run(context: Mapping[str, Any], status: str) -> None:
     """Close the run: add the row for ``finish_run`` and the final status.
 
-    Registered as both the success and the failure callback of the DAG.
     ``finish_run`` cannot record its own end time while it is still running,
     and a task cannot know the state Airflow finally gives the run.
+
+    The status comes from which callback Airflow fired, not from the DagRun
+    object in the context: that object can be read before the new state is
+    saved and still say "running".
 
     Airflow logs an exception raised here but does not act on it, so the tests
     check the rows this writes rather than relying on the callback to fail
@@ -238,7 +251,6 @@ def on_dag_run_complete(context: Mapping[str, Any]) -> None:
 
     finish_ti = dag_run.get_task_instance(FINISH_TASK_ID, map_index=-1)
     ended_at = dag_run.end_date or datetime.now(timezone.utc)
-    status = store.SUCCESS if str(dag_run.state) == "success" else store.FAILED
 
     conn = db.connect(settings)
     try:

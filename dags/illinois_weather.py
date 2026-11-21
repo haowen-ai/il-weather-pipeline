@@ -53,8 +53,8 @@ DAG_ID = "illinois_weather"
             "Only used together with start_date.",
         ),
     },
-    on_success_callback=metrics.on_dag_run_complete,
-    on_failure_callback=metrics.on_dag_run_complete,
+    on_success_callback=metrics.on_dag_run_success,
+    on_failure_callback=metrics.on_dag_run_failure,
     tags=["weather"],
 )
 def illinois_weather():
