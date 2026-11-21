@@ -22,6 +22,7 @@ _run_counter = 0
 def run_dag(airflow_db, weather_db):
     """Run the DAG once and return (DagRun, connection to weather_test)."""
     from airflow.models import DagBag
+    from airflow.models.mappedoperator import MappedOperator
 
     def _run(conf=None):
         global _run_counter
@@ -31,7 +32,7 @@ def run_dag(airflow_db, weather_db):
         dag = dagbag.get_dag(DAG_ID)
         for task in dag.tasks:
             # No waiting on retries in tests.
-            if task.is_mapped:
+            if isinstance(task, MappedOperator):
                 task.partial_kwargs["retries"] = 0
             else:
                 task.retries = 0

@@ -50,14 +50,20 @@ def test_finish_run_is_directly_downstream_of_every_task(dag):
     assert finish.downstream_task_ids == set()
 
 
+def _is_mapped(task) -> bool:
+    from airflow.models.mappedoperator import MappedOperator
+
+    return isinstance(task, MappedOperator)
+
+
 def test_archive_extraction_is_mapped_and_limited_to_two_at_a_time(dag):
     archive = dag.get_task("extract_archive")
-    assert archive.is_mapped
+    assert _is_mapped(archive)
     assert archive.partial_kwargs["max_active_tis_per_dagrun"] == 2
 
 
 def test_step_tasks_are_retried_twice(dag):
     for task_id in STEP_TASKS:
         task = dag.get_task(task_id)
-        retries = task.partial_kwargs["retries"] if task.is_mapped else task.retries
+        retries = task.partial_kwargs["retries"] if _is_mapped(task) else task.retries
         assert retries == 2, task_id
