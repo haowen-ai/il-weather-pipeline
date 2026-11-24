@@ -1,0 +1,32 @@
+# Pipeline settings. Machine-specific values (credentials, ports,
+# WEATHER_SOURCE) belong in .env, not here.
+
+# Hourly variables requested from the archive and forecast endpoints,
+# stored in the API's default units.
+variables:
+  - temperature_2m
+  - apparent_temperature
+  - relative_humidity_2m
+  - precipitation
+  - rain
+  - snowfall
+  - wind_speed_10m
+  - wind_direction_10m
+
+archive:
+  model: ecmwf_ifs
+  # Archive hours younger than this (relative to fetch time) are not final.
+  settle_hours: 48
+
+backfill:
+  start_date: "2021-01-01"
+
+daily:
+  archive_refresh_days: 14
+  forecast_days: 7
+
+http:
+  timeout_s: 30
+  max_retries: 5
+  backoff_s: 2
+  min_interval_s: 2
