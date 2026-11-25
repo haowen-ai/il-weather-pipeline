@@ -199,38 +199,95 @@ def _configured_locations(settings: Settings) -> list[dict[str, Any]]:
     ]
 
 
+def _run_ingestion(step):
+    """Run an ``ingestion.steps`` call with a client for the current source
+    mode and a store on the pipeline database.
+
+    ``step`` receives ``(client, store, config)``. The transaction is committed
+    only if it returns; on an exception the connection is closed without a
+    commit, so a failed step leaves nothing half-written.
+    """
+    from weather_pipeline import db
+    from weather_pipeline.config import load_pipeline_config
+    from weather_pipeline.ingestion.sample import make_client
+    from weather_pipeline.ingestion.store import PgStore
+
+    settings = get_settings()
+    config = load_pipeline_config(settings)
+    client = make_client(settings.source_mode, settings.sample_dir, config.get("http"))
+    conn = db.connect(settings)
+    try:
+        result = step(client, PgStore(conn), config)
+        conn.commit()
+        return result
+    finally:
+        conn.close()
+
+
+def _step_result(counts) -> StepResult:
+    return StepResult(
+        rows_in=counts.rows_in, rows_out=counts.rows_out, api_calls=counts.api_calls
+    )
+
+
 def sync_locations(ctx: RunContext) -> LocationSyncResult:
     """Geocode the configured cities that are not stored yet; return them all.
 
-    Placeholder: returns the configured cities without geocoding or storing
-    them, so ``location_id`` is ``None``.
+    ``rows_in`` is the number of configured cities, ``rows_out`` the number
+    newly stored in ``core.locations``.
     """
-    locations = _configured_locations(get_settings())
-    log.info("placeholder sync_locations: %d cities", len(locations))
-    return LocationSyncResult(locations=locations)
+    from weather_pipeline.ingestion import steps
+
+    configured = _configured_locations(get_settings())
+    locations, counts = _run_ingestion(
+        lambda client, store, config: steps.sync_locations(
+            client, store, configured, ctx.run_id
+        )
+    )
+    return LocationSyncResult(locations=locations, metrics=_step_result(counts))
 
 
 def extract_archive(ctx: RunContext, location: dict[str, Any]) -> StepResult:
     """Fetch one city's history for the run's window into ``raw.api_responses``.
 
-    Placeholder: does nothing.
+    ``rows_in`` is the hours received, ``rows_out`` the responses stored.
     """
-    log.info(
-        "placeholder extract_archive: %s, %s to %s",
-        location["name"],
-        ctx.window_start,
-        ctx.window_end,
+    from weather_pipeline.ingestion import steps
+
+    counts = _run_ingestion(
+        lambda client, store, config: steps.extract_archive(
+            client,
+            store,
+            location,
+            ctx.window_start,
+            ctx.window_end,
+            as_of=ctx.as_of,
+            variables=config["variables"],
+            model=config["archive"]["model"],
+            run_id=ctx.run_id,
+        )
     )
-    return StepResult()
+    return _step_result(counts)
 
 
 def extract_forecast(ctx: RunContext, locations: list[dict[str, Any]]) -> StepResult:
     """Fetch the seven-day forecast for every city into ``raw.api_responses``.
 
-    Placeholder: does nothing.
+    ``rows_in`` is the hours received, ``rows_out`` the responses stored.
     """
-    log.info("placeholder extract_forecast: %d cities", len(locations))
-    return StepResult()
+    from weather_pipeline.ingestion import steps
+
+    counts = _run_ingestion(
+        lambda client, store, config: steps.extract_forecast(
+            client,
+            store,
+            locations,
+            days=config["daily"]["forecast_days"],
+            variables=config["variables"],
+            run_id=ctx.run_id,
+        )
+    )
+    return _step_result(counts)
 
 
 def transform(ctx: RunContext) -> StepResult:
