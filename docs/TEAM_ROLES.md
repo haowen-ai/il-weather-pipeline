@@ -9,11 +9,11 @@ Technical Design.
 
 | Role | Owner | In one line |
 |---|---|---|
-| Project lead and QA | _to be assigned_ | Keeps scope and schedule, reviews and merges, owns checks, tests, and the README |
-| Ingestion engineer | _to be assigned_ | Gets data from Open-Meteo into the raw table |
-| Database and SQL engineer | _to be assigned_ | Schema, staging load, marts |
-| Platform engineer | _to be assigned_ | Docker Compose, the Airflow DAG, run metrics |
-| Analyst and presentation lead | _to be assigned_ | EDA notebook, dashboard, slides |
+| Project lead and QA | Hyejin Lee | Keeps scope and schedule, reviews and merges, owns checks, tests, and the README |
+| Ingestion engineer | Teresa Xu | Gets data from Open-Meteo into the raw table |
+| Database and SQL engineer | Shihyun Park | Schema, staging load, marts |
+| Platform engineer | Haowen Chen | Docker Compose, the Airflow DAG, run metrics |
+| Analyst and presentation lead | Hannah Chen | EDA notebook, dashboard, slides |
 
 ## Project lead and QA
 
