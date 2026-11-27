@@ -1,0 +1,308 @@
+{
+  "description": "Saved Open-Meteo responses for sample mode. Rebuild with `python -m weather_pipeline.ingestion.sample`. Data by Open-Meteo.com, CC BY 4.0.",
+  "as_of": "2026-11-23T23:24:19Z",
+  "window_start": "2026-10-26",
+  "window_end": "2026-11-23",
+  "responses": [
+    {
+      "source": "geocoding",
+      "location": "Chicago,Illinois,US",
+      "file": "geocoding/chicago_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Chicago&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:23Z",
+      "name": "Chicago"
+    },
+    {
+      "source": "archive",
+      "location": "Chicago,Illinois,US",
+      "file": "archive/chicago_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=41.85003&longitude=-87.65005&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:25Z",
+      "latitude": 41.85003,
+      "longitude": -87.65005,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Chicago,Illinois,US",
+      "file": "forecast/chicago_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=41.85003&longitude=-87.65005&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:27Z",
+      "latitude": 41.85003,
+      "longitude": -87.65005,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Evanston,Illinois,US",
+      "file": "geocoding/evanston_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Evanston&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:29Z",
+      "name": "Evanston"
+    },
+    {
+      "source": "archive",
+      "location": "Evanston,Illinois,US",
+      "file": "archive/evanston_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=42.04114&longitude=-87.69006&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:31Z",
+      "latitude": 42.04114,
+      "longitude": -87.69006,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Evanston,Illinois,US",
+      "file": "forecast/evanston_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=42.04114&longitude=-87.69006&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:33Z",
+      "latitude": 42.04114,
+      "longitude": -87.69006,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Rockford,Illinois,US",
+      "file": "geocoding/rockford_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Rockford&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:35Z",
+      "name": "Rockford"
+    },
+    {
+      "source": "archive",
+      "location": "Rockford,Illinois,US",
+      "file": "archive/rockford_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=42.27113&longitude=-89.094&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:37Z",
+      "latitude": 42.27113,
+      "longitude": -89.094,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Rockford,Illinois,US",
+      "file": "forecast/rockford_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=42.27113&longitude=-89.094&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:39Z",
+      "latitude": 42.27113,
+      "longitude": -89.094,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Moline,Illinois,US",
+      "file": "geocoding/moline_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Moline&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:41Z",
+      "name": "Moline"
+    },
+    {
+      "source": "archive",
+      "location": "Moline,Illinois,US",
+      "file": "archive/moline_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=41.5067&longitude=-90.51513&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:43Z",
+      "latitude": 41.5067,
+      "longitude": -90.51513,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Moline,Illinois,US",
+      "file": "forecast/moline_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=41.5067&longitude=-90.51513&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:45Z",
+      "latitude": 41.5067,
+      "longitude": -90.51513,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Peoria,Illinois,US",
+      "file": "geocoding/peoria_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Peoria&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:47Z",
+      "name": "Peoria"
+    },
+    {
+      "source": "archive",
+      "location": "Peoria,Illinois,US",
+      "file": "archive/peoria_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=40.69365&longitude=-89.58899&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:49Z",
+      "latitude": 40.69365,
+      "longitude": -89.58899,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Peoria,Illinois,US",
+      "file": "forecast/peoria_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=40.69365&longitude=-89.58899&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:51Z",
+      "latitude": 40.69365,
+      "longitude": -89.58899,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Bloomington,Illinois,US",
+      "file": "geocoding/bloomington_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Bloomington&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:53Z",
+      "name": "Bloomington"
+    },
+    {
+      "source": "archive",
+      "location": "Bloomington,Illinois,US",
+      "file": "archive/bloomington_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=40.4842&longitude=-88.99369&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:55Z",
+      "latitude": 40.4842,
+      "longitude": -88.99369,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Bloomington,Illinois,US",
+      "file": "forecast/bloomington_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=40.4842&longitude=-88.99369&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:23:57Z",
+      "latitude": 40.4842,
+      "longitude": -88.99369,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Champaign,Illinois,US",
+      "file": "geocoding/champaign_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Champaign&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:23:59Z",
+      "name": "Champaign"
+    },
+    {
+      "source": "archive",
+      "location": "Champaign,Illinois,US",
+      "file": "archive/champaign_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=40.11642&longitude=-88.24338&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:01Z",
+      "latitude": 40.11642,
+      "longitude": -88.24338,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Champaign,Illinois,US",
+      "file": "forecast/champaign_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=40.11642&longitude=-88.24338&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:03Z",
+      "latitude": 40.11642,
+      "longitude": -88.24338,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Springfield,Illinois,US",
+      "file": "geocoding/springfield_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Springfield&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:24:05Z",
+      "name": "Springfield"
+    },
+    {
+      "source": "archive",
+      "location": "Springfield,Illinois,US",
+      "file": "archive/springfield_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=39.80172&longitude=-89.64371&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:07Z",
+      "latitude": 39.80172,
+      "longitude": -89.64371,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Springfield,Illinois,US",
+      "file": "forecast/springfield_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=39.80172&longitude=-89.64371&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:09Z",
+      "latitude": 39.80172,
+      "longitude": -89.64371,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Quincy,Illinois,US",
+      "file": "geocoding/quincy_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Quincy&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:24:11Z",
+      "name": "Quincy"
+    },
+    {
+      "source": "archive",
+      "location": "Quincy,Illinois,US",
+      "file": "archive/quincy_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=39.9356&longitude=-91.40987&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:13Z",
+      "latitude": 39.9356,
+      "longitude": -91.40987,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Quincy,Illinois,US",
+      "file": "forecast/quincy_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=39.9356&longitude=-91.40987&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:15Z",
+      "latitude": 39.9356,
+      "longitude": -91.40987,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    },
+    {
+      "source": "geocoding",
+      "location": "Carbondale,Illinois,US",
+      "file": "geocoding/carbondale_illinois_us.json",
+      "request_url": "https://geocoding-api.open-meteo.com/v1/search?name=Carbondale&count=10&language=en&format=json",
+      "fetched_at": "2026-11-23T23:24:17Z",
+      "name": "Carbondale"
+    },
+    {
+      "source": "archive",
+      "location": "Carbondale,Illinois,US",
+      "file": "archive/carbondale_illinois_us.json",
+      "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.72727&longitude=-89.21675&start_date=2026-10-26&end_date=2026-11-23&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&models=ecmwf_ifs&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:19Z",
+      "latitude": 37.72727,
+      "longitude": -89.21675,
+      "start_date": "2026-10-26",
+      "end_date": "2026-11-23"
+    },
+    {
+      "source": "forecast",
+      "location": "Carbondale,Illinois,US",
+      "file": "forecast/carbondale_illinois_us.json",
+      "request_url": "https://api.open-meteo.com/v1/forecast?latitude=37.72727&longitude=-89.21675&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation%2Crain%2Csnowfall%2Cwind_speed_10m%2Cwind_direction_10m&forecast_days=7&timezone=GMT",
+      "fetched_at": "2026-11-23T23:24:21Z",
+      "latitude": 37.72727,
+      "longitude": -89.21675,
+      "start_date": "2026-11-23",
+      "end_date": "2026-11-29"
+    }
+  ]
+}
