@@ -55,6 +55,29 @@ responses in `data/sample/` into a separate `weather_sample` database:
 WEATHER_SOURCE=sample docker compose up -d --build
 ```
 
+### Keeping a copy of the images
+
+Building the images downloads packages from Docker Hub and PyPI. To be able to
+run the project later without either, build once and save the three images to
+a file (about 760 MB):
+
+```
+docker compose build
+docker save il-weather-airflow:local il-weather-dashboard:local postgres:16.9-bookworm \
+  | gzip > il-weather-images.tar.gz
+```
+
+On another machine, or after the images have been removed, load the file and
+start in sample mode. No network access is needed:
+
+```
+docker load -i il-weather-images.tar.gz
+WEATHER_SOURCE=sample docker compose up -d
+```
+
+Leave out `--build` here; otherwise Compose tries to rebuild the images and
+needs the network again.
+
 To stop, run `docker compose down`. Add `--volumes` to delete the database as
 well.
 
