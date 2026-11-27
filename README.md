@@ -8,11 +8,12 @@ the [Open-Meteo](https://open-meteo.com/) API, stores it in PostgreSQL, builds
 daily summaries in SQL, checks the data, and records how each run went. A
 Streamlit dashboard and an EDA notebook read from the database.
 
-**Status:** the runtime is in place. Docker Compose starts PostgreSQL, Airflow,
-and the dashboard; the `illinois_weather` DAG runs on schedule and on demand
-and records every run in the `ops` schema. The pipeline steps themselves
-(fetching, transforming, checking) are placeholders that are being filled in,
-so a run currently finishes in seconds and loads no weather data.
+**Status:** the pipeline loads real data end to end. A run geocodes the ten
+cities, fetches their history and the seven-day forecast from Open-Meteo,
+loads hourly rows into staging, and rebuilds the daily marts. Every run is
+recorded in the `ops` schema. The data quality checks and the dashboard are
+still being built: the checks step currently passes without checking
+anything, and the dashboard is a placeholder page.
 
 ## Running it
 
@@ -42,6 +43,18 @@ docker compose exec airflow-scheduler airflow dags trigger illinois_weather \
   --conf '{"start_date": "2021-01-01"}'
 ```
 
+For reference, a backfill from 2021-01-01 on a 2-vCPU, 8 GB machine took about
+two and a half minutes. It loaded about 518,000 hourly rows and 21,600 daily
+rows, and the database came to 100 MB. The whole stack used about 1.6 GB of
+memory at its peak.
+
+Without network access, start in sample mode instead. It replays the saved
+responses in `data/sample/` into a separate `weather_sample` database:
+
+```
+WEATHER_SOURCE=sample docker compose up -d --build
+```
+
 To stop, run `docker compose down`. Add `--volumes` to delete the database as
 well.
 
@@ -56,7 +69,8 @@ The Makefile wraps the same commands. `make help` lists them all.
 | Command | Does |
 |---|---|
 | `make up` / `make down` | Start or stop everything |
-| `make test` | Run the test suite inside the Airflow image |
+| `make sample` | Start in sample mode, with no network calls |
+| `make test` | Run the test suite inside the Airflow image (about two minutes; the DAG tests call the live API) |
 | `make run` | Trigger an ordinary run now |
 | `make backfill` | Trigger a run from 2021-01-01 to today |
 | `make psql` | Open `psql` on the `weather` database |
