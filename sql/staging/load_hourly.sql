@@ -19,38 +19,45 @@ CREATE TEMP TABLE affected_hours (
     observed_at timestamptz NOT NULL
 ) ON COMMIT DROP;
 
+-- The arrays are read side by side with ROWS FROM, so each one is walked
+-- once per response. Indexing into the payload hour by hour instead
+-- (h -> 'temperature_2m' ->> k) re-reads the whole payload for every value,
+-- which made a one-year response take about two minutes to load.
+-- A missing or shorter array gives NULLs; hours past the end of the time
+-- array are dropped.
 CREATE TEMP TABLE hourly_candidates ON COMMIT DROP AS
-WITH unnested AS (
+WITH typed AS (
     SELECT
         r.response_id,
         r.location_id,
         r.fetched_at,
         -- The archive is requested with timezone=GMT, so times are UTC.
         (t.ts::timestamp AT TIME ZONE 'UTC') AS observed_at,
-        h,
-        (t.i - 1)::int                        AS k
+        t.temperature_c::numeric             AS temperature_c,
+        t.apparent_temperature_c::numeric    AS apparent_temperature_c,
+        t.relative_humidity_pct::numeric     AS relative_humidity_pct,
+        t.precipitation_mm::numeric          AS precipitation_mm,
+        t.rain_mm::numeric                   AS rain_mm,
+        t.snowfall_cm::numeric               AS snowfall_cm,
+        t.wind_speed_kmh::numeric            AS wind_speed_kmh,
+        t.wind_direction_deg::numeric        AS wind_direction_deg
     FROM raw.api_responses r
-    CROSS JOIN LATERAL (SELECT r.payload -> 'hourly' AS h) p
-    CROSS JOIN LATERAL jsonb_array_elements_text(p.h -> 'time')
-                       WITH ORDINALITY AS t (ts, i)
+    CROSS JOIN LATERAL ROWS FROM (
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'time'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'temperature_2m'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'apparent_temperature'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'relative_humidity_2m'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'precipitation'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'rain'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'snowfall'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'wind_speed_10m'),
+        jsonb_array_elements_text(r.payload -> 'hourly' -> 'wind_direction_10m')
+    ) AS t (ts, temperature_c, apparent_temperature_c, relative_humidity_pct,
+            precipitation_mm, rain_mm, snowfall_cm, wind_speed_kmh,
+            wind_direction_deg)
     WHERE r.run_id = %(run_id)s
       AND r.source = 'archive'
-),
-typed AS (
-    SELECT
-        response_id,
-        location_id,
-        fetched_at,
-        observed_at,
-        (h -> 'temperature_2m'       ->> k)::numeric AS temperature_c,
-        (h -> 'apparent_temperature' ->> k)::numeric AS apparent_temperature_c,
-        (h -> 'relative_humidity_2m' ->> k)::numeric AS relative_humidity_pct,
-        (h -> 'precipitation'        ->> k)::numeric AS precipitation_mm,
-        (h -> 'rain'                 ->> k)::numeric AS rain_mm,
-        (h -> 'snowfall'             ->> k)::numeric AS snowfall_cm,
-        (h -> 'wind_speed_10m'       ->> k)::numeric AS wind_speed_kmh,
-        (h -> 'wind_direction_10m'   ->> k)::numeric AS wind_direction_deg
-    FROM unnested
+      AND t.ts IS NOT NULL
 )
 SELECT
     *,
