@@ -1,0 +1,36 @@
+# Cities the pipeline loads. Each entry is geocoded once and then kept fixed.
+# `admin1` and `country_code` decide which geocoding result is accepted, so a
+# name shared by several places (Springfield) resolves to the Illinois one.
+# To add a city: add an entry here and re-run the backfill.
+
+locations:
+  - name: Chicago
+    admin1: Illinois
+    country_code: US
+  - name: Evanston
+    admin1: Illinois
+    country_code: US
+  - name: Rockford
+    admin1: Illinois
+    country_code: US
+  - name: Moline
+    admin1: Illinois
+    country_code: US
+  - name: Peoria
+    admin1: Illinois
+    country_code: US
+  - name: Bloomington
+    admin1: Illinois
+    country_code: US
+  - name: Champaign
+    admin1: Illinois
+    country_code: US
+  - name: Springfield
+    admin1: Illinois
+    country_code: US
+  - name: Quincy
+    admin1: Illinois
+    country_code: US
+  - name: Carbondale
+    admin1: Illinois
+    country_code: US
