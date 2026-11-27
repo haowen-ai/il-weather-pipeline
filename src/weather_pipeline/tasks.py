@@ -293,10 +293,31 @@ def extract_forecast(ctx: RunContext, locations: list[dict[str, Any]]) -> StepRe
 def transform(ctx: RunContext) -> StepResult:
     """Load staging from this run's responses and rebuild the affected days.
 
-    Placeholder: does nothing.
+    ``rows_in`` counts the hourly values read from this run's archive
+    responses; ``rows_out`` the staging rows written plus the daily rows
+    rebuilt.
     """
-    log.info("placeholder transform for run %s", ctx.run_id)
-    return StepResult()
+    from weather_pipeline import db
+    from weather_pipeline.config import load_pipeline_config
+    from weather_pipeline.transform import DEFAULT_SETTLE_HOURS, run_transform
+
+    settings = get_settings()
+    settle_hours = (
+        load_pipeline_config(settings)
+        .get("archive", {})
+        .get("settle_hours", DEFAULT_SETTLE_HOURS)
+    )
+    conn = db.connect(settings)
+    try:
+        counts = run_transform(
+            conn, ctx.run_id, settings.project_root / "sql", settle_hours
+        )
+    finally:
+        conn.close()
+    return StepResult(
+        rows_in=counts.hours_read,
+        rows_out=counts.hours_written + counts.days_rebuilt,
+    )
 
 
 def run_quality_checks(ctx: RunContext) -> StepResult:
