@@ -242,13 +242,16 @@ s.addNotes("~1:00. Hannah. The gap flips sign around 10 am in summer, which look
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
 s.addText("Chicago is the windiest, and wind makes winter feel 9°F colder", { placeholder: "title" });
 {
-	const isChicago = D.q3.order.map((c) => c === "Chicago");
+	// Horizontal bars draw the first category at the bottom, and Google Slides ignores a reversed
+	// axis, so the order is reversed here to put the windiest city on top in both apps.
+	const order = [...D.q3.order].reverse(), mph = [...D.q3.mph].reverse();
+	const isChicago = order.map((c) => c === "Chicago");
 	s.addChart(pres.charts.BAR, [
-		{ name: "Chicago", labels: D.q3.order, values: D.q3.mph.map((v, i) => (isChicago[i] ? v : 0)) },
-		{ name: "Other cities", labels: D.q3.order, values: D.q3.mph.map((v, i) => (isChicago[i] ? 0 : v)) },
+		{ name: "Chicago", labels: order, values: mph.map((v, i) => (isChicago[i] ? v : 0)) },
+		{ name: "Other cities", labels: order, values: mph.map((v, i) => (isChicago[i] ? 0 : v)) },
 	], {
 		x: 0.4, y: 1.35, w: 5.4, h: 4.95, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
-		chartColors: [HEX.accent1, "C9C2DA"], catAxisOrientation: "maxMin", valAxisMinVal: 0, valAxisMaxVal: 11,
+		chartColors: [HEX.accent1, "C9C2DA"], valAxisMinVal: 0, valAxisMaxVal: 11,
 		showLegend: false, showTitle: true, title: "Average wind speed (mph)", showValue: true,
 		dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0;;;", dataLabelColor: MUTED, dataLabelFontSize: 10,
 		catAxisLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q3 chart",
@@ -264,8 +267,9 @@ s.addNotes("~0:50. Hannah. Yes, Chicago's cell is windiest, first in all four se
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
 s.addText("Snow fades going south; 23 Dec 2022 was the standout day", { placeholder: "title" });
 // Values rounded here because Google Slides ignores data-label number formats.
-s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: D.q5.order, values: D.q5.snow_in.map(Math.round) }], {
-	x: 0.4, y: 1.35, w: 4.9, h: 4.95, barDir: "bar", ...axisText, chartColors: [HEX.accent1], catAxisOrientation: "maxMin",
+// Reversed for the same reason as the wind chart: north ends up on top.
+s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: [...D.q5.order].reverse(), values: [...D.q5.snow_in].reverse().map(Math.round) }], {
+	x: 0.4, y: 1.35, w: 4.9, h: 4.95, barDir: "bar", ...axisText, chartColors: [HEX.accent1],
 	valAxisMinVal: 0, showLegend: false, showTitle: true, title: "Snowfall per season (in), north to south",
 	showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
 	valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q5 chart",
