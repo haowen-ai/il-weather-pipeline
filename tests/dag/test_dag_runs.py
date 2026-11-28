@@ -17,10 +17,20 @@ from weather_pipeline import tasks as steps
 DAG_ID = "illinois_weather"
 _run_counter = 0
 
+# Kept so a test can put the real checks back after the fixture replaces them.
+_real_run_quality_checks = steps.run_quality_checks
+
 
 @pytest.fixture
-def run_dag(airflow_db, weather_db):
-    """Run the DAG once and return (DagRun, connection to weather_test)."""
+def run_dag(airflow_db, weather_db, monkeypatch):
+    """Run the DAG once and return (DagRun, connection to weather_test).
+
+    These tests are about orchestration, and their runs load no weather data,
+    so the quality checks would rightly fail every one of them. The fixture
+    replaces the checks with a no-op; ``tests/test_quality.py`` covers the
+    checks themselves, and the last test below runs them inside the DAG.
+    """
+    monkeypatch.setattr(steps, "run_quality_checks", lambda ctx: steps.StepResult())
     from airflow.models import DagBag
     from airflow.models.mappedoperator import MappedOperator
 
@@ -163,3 +173,45 @@ def test_unusable_dates_fail_the_first_task_and_the_run_is_still_recorded(
         (dag_run.run_id,),
     )[0][0]
     assert error.startswith("InvalidWindow")
+
+
+def test_blocking_quality_failure_fails_the_run_and_keeps_the_results(
+    run_dag, weather_db, monkeypatch
+):
+    # The real checks, with ingestion stubbed so nothing is loaded: every
+    # configured city is then missing from the window.
+    monkeypatch.setattr(steps, "run_quality_checks", _real_run_quality_checks)
+    monkeypatch.setattr(
+        steps,
+        "sync_locations",
+        lambda ctx: steps.LocationSyncResult(
+            locations=[{"location_id": None, "name": "Chicago",
+                        "admin1": "Illinois", "country_code": "US"}]
+        ),
+    )
+    monkeypatch.setattr(steps, "extract_archive", lambda ctx, location: steps.StepResult())
+    monkeypatch.setattr(steps, "extract_forecast", lambda ctx, locations: steps.StepResult())
+
+    dag_run = run_dag()
+    assert str(dag_run.state) == "failed"
+
+    states = _task_states(weather_db, dag_run.run_id)
+    assert states[("transform", -1)] == "success"
+    assert states[("run_quality_checks", -1)] == "failed"
+    assert states[("finish_run", -1)] == "failed"
+    assert _run_row(weather_db, dag_run.run_id)[3] == "failed"
+
+    # The results were committed before the step raised.
+    results = dict(fetch_all(
+        weather_db,
+        "SELECT check_name, passed FROM ops.dq_results WHERE run_id = %s",
+        (dag_run.run_id,),
+    ))
+    assert results["all_cities_present"] is False
+    error = fetch_all(
+        weather_db,
+        "SELECT error FROM ops.task_metrics "
+        "WHERE run_id = %s AND task_id = 'run_quality_checks'",
+        (dag_run.run_id,),
+    )[0][0]
+    assert error.startswith("QualityCheckFailed")

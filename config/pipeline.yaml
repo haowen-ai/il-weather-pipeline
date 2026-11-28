@@ -30,3 +30,15 @@ http:
   max_retries: 5
   backoff_s: 2
   min_interval_s: 2
+
+# Data quality checks (Technical Design, section 9). Ranges are [low, high]
+# in the stored units. Any key left out uses the default in
+# src/weather_pipeline/quality/__init__.py.
+quality:
+  # Scheduled runs: newest stored hour may be at most this far behind "now".
+  freshness_max_lag_hours: 6
+  # Largest share of nulls allowed in any one measure (0.01 = 1%).
+  null_rate_max: 0.01
+  temperature_c: [-50, 55]
+  humidity_pct: [0, 100]
+  wind_direction_deg: [0, 360]
