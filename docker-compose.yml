@@ -141,13 +141,13 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # Not started by `docker compose up`. Run with `make notebook`.
+  # JupyterLab for notebooks/eda.ipynb. No token, so the port is bound to
+  # localhost only.
   notebook:
     image: il-weather-notebook:local
     build:
       context: .
       dockerfile: docker/notebook/Dockerfile
-    profiles: ["notebook"]
     environment:
       WEATHER_DB_HOST: postgres
       # The notebook reads POSTGRES_PORT. Inside the Compose network it is
@@ -161,7 +161,7 @@ services:
     depends_on:
       schema-init:
         condition: service_completed_successfully
-    restart: "no"
+    restart: unless-stopped
 
   # Not started by `docker compose up`. Run with `make test`.
   test:
