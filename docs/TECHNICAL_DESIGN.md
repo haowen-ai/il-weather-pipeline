@@ -105,7 +105,9 @@ locations:
 | `daily.forecast_days` | Forecast horizon | 7 |
 | `http.timeout_s`, `http.max_retries`, `http.backoff_s` | HTTP client | 30, 5, 2 |
 | `http.min_interval_s` | Minimum gap between requests | 2 |
-| `quality.*` | Threshold for each check | section 9 |
+| `quality.freshness_max_lag_hours` | Freshness: how far the newest hour may trail "now" | 6 |
+| `quality.null_rate_max` | Null rate: largest share of nulls allowed in any one measure | 0.01 |
+| `quality.temperature_c`, `quality.humidity_pct`, `quality.wind_direction_deg` | Range checks, as `[low, high]` | `[-50, 55]`, `[0, 100]`, `[0, 360]` |
 
 `.env` is copied from `.env.example` and contains the PostgreSQL credentials,
 host ports, and `WEATHER_SOURCE` (`api` or `sample`).
@@ -203,7 +205,7 @@ one.
 |---|---|---|
 | `response_id` | bigserial, primary key | |
 | `source` | text | `geocoding`, `archive`, or `forecast` |
-| `request_key` | text | e.g. `archive:Chicago,Illinois,US:2023-01-01:2023-12-31` |
+| `request_key` | text | e.g. `archive:Chicago,Illinois,US:2023-01-01:2023-12-31`; forecasts use the same form, `forecast:<city>:<start>:<end>` |
 | `location_id` | int | null for geocoding |
 | `request_url` | text | |
 | `payload` | jsonb | |
@@ -400,6 +402,14 @@ The completeness check counts UTC days because those always have 24 hours;
 local days, with their 23- and 25-hour exceptions, are handled by
 `hours_expected` in the mart. Every result is written to `ops.dq_results`
 whether it passes or not.
+
+The window is the run's UTC dates, the same ones the archive was requested
+for. A UTC day counts as completed once its last hour is at or before the
+run's `as_of`, so today's partial day is not held to 24 rows. Freshness runs
+only for scheduled runs and coverage only for backfill runs; a check that does
+not apply writes no row. Results are committed before a blocking failure
+raises, so a failed run still shows what failed, and a retried run replaces
+its earlier results.
 
 ## 10. Dashboard
 
