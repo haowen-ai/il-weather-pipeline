@@ -1,0 +1,358 @@
+{
+ "cities": [
+  {
+   "city": "Rockford",
+   "lat": 42.27113,
+   "lon": -89.094
+  },
+  {
+   "city": "Evanston",
+   "lat": 42.04114,
+   "lon": -87.69006
+  },
+  {
+   "city": "Chicago",
+   "lat": 41.85003,
+   "lon": -87.65005
+  },
+  {
+   "city": "Moline",
+   "lat": 41.5067,
+   "lon": -90.51513
+  },
+  {
+   "city": "Peoria",
+   "lat": 40.69365,
+   "lon": -89.58899
+  },
+  {
+   "city": "Bloomington",
+   "lat": 40.4842,
+   "lon": -88.99369
+  },
+  {
+   "city": "Champaign",
+   "lat": 40.11642,
+   "lon": -88.24338
+  },
+  {
+   "city": "Quincy",
+   "lat": 39.9356,
+   "lon": -91.40987
+  },
+  {
+   "city": "Springfield",
+   "lat": 39.80172,
+   "lon": -89.64371
+  },
+  {
+   "city": "Carbondale",
+   "lat": 37.72727,
+   "lon": -89.21675
+  }
+ ],
+ "facts": {
+  "hours": 517740,
+  "days": 21580,
+  "complete_days": 21550,
+  "db_mb": 105,
+  "first_day": "01 Jan 2021",
+  "last_day": "25 Nov 2026",
+  "backfill_s": 160,
+  "scheduled_s": 49,
+  "backfill_api_calls": 72
+ },
+ "q1": {
+  "months": [
+   11.7,
+   12.0,
+   11.4,
+   9.6,
+   6.1,
+   4.5,
+   5.1,
+   5.0,
+   5.6,
+   6.3,
+   7.6,
+   11.7
+  ],
+  "winter": 11.8,
+  "summer": 4.9
+ },
+ "q2": {
+  "summer": {
+   "Chicago": [
+    1.3,
+    1.7,
+    1.8,
+    1.9,
+    2.1,
+    2.3,
+    2.4,
+    2.1,
+    1.3,
+    0.4,
+    -0.4,
+    -1.0,
+    -1.6,
+    -2.0,
+    -2.2,
+    -2.7,
+    -2.9,
+    -2.8,
+    -2.7,
+    -2.0,
+    -1.1,
+    -0.2,
+    0.4,
+    0.9
+   ],
+   "Evanston": [
+    0.6,
+    1.0,
+    1.2,
+    1.4,
+    1.7,
+    1.8,
+    1.9,
+    1.7,
+    1.2,
+    0.5,
+    -0.2,
+    -0.8,
+    -1.5,
+    -1.9,
+    -2.3,
+    -2.9,
+    -3.1,
+    -3.2,
+    -3.3,
+    -2.8,
+    -2.1,
+    -1.1,
+    -0.5,
+    0.1
+   ],
+   "Moline": [
+    2.6,
+    2.7,
+    2.7,
+    2.7,
+    2.8,
+    2.8,
+    2.5,
+    2.0,
+    1.4,
+    1.0,
+    0.9,
+    0.9,
+    0.8,
+    0.8,
+    0.9,
+    1.1,
+    1.2,
+    1.2,
+    1.2,
+    1.5,
+    1.7,
+    1.9,
+    2.1,
+    2.4
+   ],
+   "window": {
+    "Chicago": -2.4,
+    "Evanston": -2.5
+   }
+  },
+  "winter": {
+   "Chicago": [
+    3.3,
+    3.4,
+    3.4,
+    3.5,
+    3.5,
+    3.5,
+    3.6,
+    3.7,
+    3.7,
+    3.2,
+    2.6,
+    2.2,
+    1.9,
+    1.8,
+    1.6,
+    1.6,
+    1.8,
+    2.4,
+    2.9,
+    3.1,
+    3.2,
+    3.2,
+    3.2,
+    3.3
+   ],
+   "Evanston": [
+    3.1,
+    3.1,
+    3.2,
+    3.3,
+    3.2,
+    3.2,
+    3.3,
+    3.4,
+    3.4,
+    2.9,
+    2.5,
+    2.1,
+    1.8,
+    1.6,
+    1.3,
+    1.2,
+    1.4,
+    1.9,
+    2.3,
+    2.5,
+    2.7,
+    2.7,
+    2.9,
+    2.9
+   ],
+   "Moline": [
+    1.7,
+    1.7,
+    1.7,
+    1.8,
+    1.7,
+    1.8,
+    1.6,
+    1.4,
+    1.4,
+    1.5,
+    1.6,
+    1.7,
+    1.6,
+    1.9,
+    1.9,
+    2.0,
+    2.0,
+    2.1,
+    1.8,
+    1.7,
+    1.8,
+    1.7,
+    1.8,
+    1.7
+   ],
+   "window": {
+    "Chicago": 3.5,
+    "Evanston": 3.2
+   }
+  }
+ },
+ "q3": {
+  "order": [
+   "Chicago",
+   "Bloomington",
+   "Champaign",
+   "Evanston",
+   "Springfield",
+   "Moline",
+   "Rockford",
+   "Peoria",
+   "Quincy",
+   "Carbondale"
+  ],
+  "mph": [
+   9.7,
+   8.9,
+   8.7,
+   8.6,
+   7.9,
+   7.9,
+   7.8,
+   7.8,
+   7.7,
+   7.0
+  ]
+ },
+ "q4": {
+  "winter_all": -8.5,
+  "winter_city": "Chicago",
+  "winter_city_value": -9.3,
+  "summer_city": "Carbondale",
+  "summer_city_value": 5.8
+ },
+ "q5": {
+  "order": [
+   "Rockford",
+   "Evanston",
+   "Chicago",
+   "Moline",
+   "Peoria",
+   "Bloomington",
+   "Champaign",
+   "Quincy",
+   "Springfield",
+   "Carbondale"
+  ],
+  "snow_in": [
+   27.05,
+   25.48,
+   23.52,
+   21.72,
+   16.29,
+   16.68,
+   14.44,
+   15.43,
+   12.88,
+   9.22
+  ],
+  "seasons": "2021\u201322 to 2025\u201326",
+  "n_seasons": 5
+ },
+ "q6": [
+  {
+   "date": "23 Dec 2022",
+   "feature": "Mean temperature",
+   "direction": "low",
+   "cities": 10,
+   "departure": -36.7
+  },
+  {
+   "date": "29 Nov 2025",
+   "feature": "Snowfall",
+   "direction": "high",
+   "cities": 9,
+   "departure": 5.2
+  },
+  {
+   "date": "23 Dec 2022",
+   "feature": "Mean wind",
+   "direction": "high",
+   "cities": 9,
+   "departure": 12.7
+  },
+  {
+   "date": "29 Oct 2024",
+   "feature": "Mean temperature",
+   "direction": "high",
+   "cities": 9,
+   "departure": 20.8
+  },
+  {
+   "date": "15 Dec 2021",
+   "feature": "Mean temperature",
+   "direction": "high",
+   "cities": 9,
+   "departure": 28.0
+  },
+  {
+   "date": "14 Jan 2024",
+   "feature": "Mean temperature",
+   "direction": "low",
+   "cities": 8,
+   "departure": -34.5
+  }
+ ]
+}
