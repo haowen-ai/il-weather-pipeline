@@ -8,8 +8,8 @@ Each function takes the run's :class:`RunContext` and returns a
 :class:`StepResult` with its counts, which end up in ``ops.task_metrics``.
 Raise an exception to fail the step; the DAG records the message.
 
-The bodies below are placeholders that do no work. The owner of each area
-replaces a body with a call into their own package and keeps the signature:
+Each body calls into the package of the area that owns it, and keeps the
+signature the DAG expects. ``run_quality_checks`` is still a placeholder.
 
 ==========================  ================================
 ``resolve_clock``           ingestion (sample manifest)
