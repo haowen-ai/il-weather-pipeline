@@ -10,10 +10,9 @@ Streamlit dashboard and an EDA notebook read from the database.
 
 **Status:** the pipeline loads real data end to end. A run geocodes the ten
 cities, fetches their history and the seven-day forecast from Open-Meteo,
-loads hourly rows into staging, and rebuilds the daily marts. Every run is
-recorded in the `ops` schema. The dashboard, the EDA notebook and the slides
-are done. The data quality checks are still being built: the checks step
-currently passes without checking anything.
+loads hourly rows into staging, rebuilds the daily marts, and runs the data
+quality checks. Every run and every check result is recorded in the `ops`
+schema. The dashboard, the EDA notebook and the slides are done.
 
 ## Running it
 
@@ -98,12 +97,39 @@ The Makefile wraps the same commands. `make help` lists them all.
 |---|---|
 | `make up` / `make down` | Start or stop everything |
 | `make sample` | Start in sample mode, with no network calls |
-| `make test` | Run the test suite inside the Airflow image (about two minutes; the DAG tests call the live API) |
+| `make test` | Run the test suite inside the Airflow image (two to three minutes; the DAG tests call the live API) |
 | `make run` | Trigger an ordinary run now |
 | `make backfill` | Trigger a run from 2021-01-01 to today |
 | `make psql` | Open `psql` on the `weather` database |
 | `make notebook-run` | Re-run every cell of the EDA notebook and save the output |
 | `make reset` | Stop everything and delete the database |
+
+## Data quality checks
+
+After each transform, the run checks the hours in its date window: eleven
+checks in all, defined in section 9 of the
+[Technical Design](docs/TECHNICAL_DESIGN.md).
+
+- **Blocking**: completeness (24 hours per city for every finished UTC day),
+  no duplicate city-hours, all ten cities present, freshness (scheduled runs)
+  or coverage through the requested end date (backfill runs), and daily totals
+  that reconcile with the hourly rows. If one fails, the run fails.
+- **Warnings**: null rate per measure, and values outside the expected ranges
+  for temperature, humidity, wind direction, and the measures that cannot be
+  negative. These are recorded and the run carries on.
+
+Every result, passed or not, is stored in `ops.dq_results`, including for a
+run that fails. The dashboard's Pipeline health page shows them, or query them
+directly with `make psql`:
+
+```
+SELECT run_id, check_name, severity, passed, observed_value, threshold
+FROM ops.dq_results
+ORDER BY checked_at DESC
+LIMIT 11;
+```
+
+The thresholds are in the `quality` block of `config/pipeline.yaml`.
 
 ## Working on it
 
