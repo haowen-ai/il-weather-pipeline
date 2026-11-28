@@ -47,6 +47,10 @@ recent = query_or_stop(
     (city,),
 )
 
+# The archive's newest hours overlap the forecast's first ones; show each hour once.
+if not recent.empty:
+    recent = recent[recent.time < forecast.time.min()]
+
 issued = pd.Timestamp(forecast.issued_at.max()).tz_convert("America/Chicago")
 st.caption(f"Forecast fetched {issued:%a %d %b %Y, %I:%M %p} Chicago time, by the most recent pipeline run. "
            "Each run replaces it. Times are local. The gray lines are the last two days of observed "
