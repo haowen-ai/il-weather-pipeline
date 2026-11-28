@@ -75,11 +75,21 @@ if grouping == "North to south":
     st.subheader("Year-round", divider="gray")
     whole_year = grid.mean(axis=1) if year_round == "mean" else grid.sum(axis=1, min_count=12)
     word = "Average month" if year_round == "mean" else "Year total (all twelve months needed)"
-    fig = go.Figure(go.Bar(
-        x=whole_year.values, y=order, orientation="h", marker_color=SERIES_COLORS[0],
-        text=[fmt(v, kind) for v in whole_year.values], textposition="outside", cliponaxis=False,
-        hovertemplate="%{y}: %{x:.2f}<extra></extra>",
-    ))
+    labels = [fmt(v, kind) for v in whole_year.values]
+    if kind == "temp":
+        # Temperature has no true zero, so a bar length would mislead: show dots on a fitted scale.
+        fig = go.Figure(go.Scatter(
+            x=whole_year.values, y=order, mode="markers+text", marker=dict(color=SERIES_COLORS[0], size=11),
+            text=labels, textposition="middle right", hovertemplate="%{y}: %{x:.1f}<extra></extra>",
+        ))
+        spread = whole_year.max() - whole_year.min()
+        fig.update_xaxes(range=[whole_year.min() - spread * 0.25 - 1, whole_year.max() + spread * 0.35 + 1])
+    else:
+        fig = go.Figure(go.Bar(
+            x=whole_year.values, y=order, orientation="h", marker_color=SERIES_COLORS[0],
+            text=labels, textposition="outside", cliponaxis=False,
+            hovertemplate="%{y}: %{x:.2f}<extra></extra>",
+        ))
     style(fig, height=380)
     fig.update_layout(hovermode="closest")
     fig.update_yaxes(autorange="reversed", showgrid=False)
@@ -100,10 +110,10 @@ else:
             mode="lines+markers", line=dict(color=color, width=2, dash="dash" if inland else "solid"),
             marker=dict(size=6), hovertemplate=f"%{{y:.{digits(kind)}f}} {unit(kind)}",
         ))
-    show(style(fig, height=420, y_title=label))
+    show(style(fig, height=420, y_title=unit(kind) or "days"))
 
     if "Rockford" in by_month.index:
-        st.subheader("Difference from Rockford, the inland city at the same latitude", divider="gray")
+        st.subheader("Difference from Rockford, the northern inland city", divider="gray")
         diff_kind = "temp_diff" if kind == "temp" else kind
         fig = go.Figure()
         for color, city in zip(SERIES_COLORS, [c for c in shown_cities if c != "Rockford"]):
