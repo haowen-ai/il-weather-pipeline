@@ -11,9 +11,9 @@ Streamlit dashboard and an EDA notebook read from the database.
 **Status:** the pipeline loads real data end to end. A run geocodes the ten
 cities, fetches their history and the seven-day forecast from Open-Meteo,
 loads hourly rows into staging, and rebuilds the daily marts. Every run is
-recorded in the `ops` schema. The data quality checks and the dashboard are
-still being built: the checks step currently passes without checking
-anything, and the dashboard is a placeholder page.
+recorded in the `ops` schema. The dashboard, the EDA notebook and the slides
+are done. The data quality checks are still being built: the checks step
+currently passes without checking anything.
 
 ## Running it
 
@@ -27,13 +27,18 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-The first start builds two images and takes a few minutes. After that:
+The first start builds three images and takes a few minutes. After that:
 
 | What | Where |
 |---|---|
 | Airflow | http://localhost:8080, login `admin` / `admin` |
 | Dashboard | http://localhost:8501 |
+| EDA notebook | http://localhost:8888/lab/tree/notebooks/eda.ipynb |
 | PostgreSQL | `localhost:5432`, database `weather`; roles and passwords are in `.env` |
+
+The notebook needs the history loaded (below) before its cells will run; it
+expects at least a full year. It is also committed with its output, so it can
+be read on GitHub without running anything.
 
 The DAG starts unpaused and runs once a day over the last 14 days. To load
 history, trigger it with a start date:
@@ -58,13 +63,13 @@ WEATHER_SOURCE=sample docker compose up -d --build
 ### Keeping a copy of the images
 
 Building the images downloads packages from Docker Hub and PyPI. To be able to
-run the project later without either, build once and save the three images to
-a file (about 760 MB):
+run the project later without either, build once and save the four images to
+a file (about 950 MB):
 
 ```
 docker compose build
-docker save il-weather-airflow:local il-weather-dashboard:local postgres:16.9-bookworm \
-  | gzip > il-weather-images.tar.gz
+docker save il-weather-airflow:local il-weather-dashboard:local il-weather-notebook:local \
+  postgres:16.9-bookworm | gzip > il-weather-images.tar.gz
 ```
 
 On another machine, or after the images have been removed, load the file and
@@ -97,6 +102,7 @@ The Makefile wraps the same commands. `make help` lists them all.
 | `make run` | Trigger an ordinary run now |
 | `make backfill` | Trigger a run from 2021-01-01 to today |
 | `make psql` | Open `psql` on the `weather` database |
+| `make notebook-run` | Re-run every cell of the EDA notebook and save the output |
 | `make reset` | Stop everything and delete the database |
 
 ## Working on it
@@ -121,6 +127,8 @@ time the stack starts.
 | [Technical Design](docs/TECHNICAL_DESIGN.md) | How it is built: architecture, data model, the DAG, quality checks, build order |
 | [Team Roles](docs/TEAM_ROLES.md) | Who owns what |
 | [Contributing](CONTRIBUTING.md) | Branches, pull requests, commits |
+| [EDA notebook](notebooks/eda.ipynb) | The six questions from the blueprint, one chart each |
+| [Slides](slides/README.md) | The presentation deck and how it is built |
 
 ![Architecture](docs/img/architecture.svg)
 
