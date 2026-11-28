@@ -64,7 +64,7 @@ WEATHER_SOURCE=sample docker compose up -d --build
 
 Building the images downloads packages from Docker Hub and PyPI. To be able to
 run the project later without either, build once and save the four images to
-a file (about SIZE_TBD):
+a file (about 950 MB):
 
 ```
 docker compose build
