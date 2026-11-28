@@ -111,7 +111,8 @@ for column, run_type in zip(by_type, ["scheduled", "backfill"]):
             hovertemplate="%{y:.1f} s<br>%{customdata:,.0f} rows written<extra></extra>",
         ))
         style(fig, height=260, y_title="Duration (s)")
-        fig.update_layout(hovermode="closest", bargap=0.5)
+        fig.update_layout(hovermode="closest")
+        fig.update_traces(width=min(0.6, 0.12 * len(of_type)))
         fig.update_xaxes(type="category")
         show(fig)
         fig = go.Figure(go.Bar(
@@ -119,7 +120,8 @@ for column, run_type in zip(by_type, ["scheduled", "backfill"]):
             marker_color=SERIES_COLORS[0], hovertemplate="%{y:,.0f} rows<extra></extra>",
         ))
         style(fig, height=220, y_title="Rows written")
-        fig.update_layout(hovermode="closest", bargap=0.5)
+        fig.update_layout(hovermode="closest")
+        fig.update_traces(width=min(0.6, 0.12 * len(of_type)))
         fig.update_xaxes(type="category")
         show(fig)
 
