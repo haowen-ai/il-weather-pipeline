@@ -1,0 +1,11 @@
+{
+  "name": "il-weather-slides",
+  "private": true,
+  "description": "Builds the presentation deck from slides/data/findings.json and the template images.",
+  "scripts": {
+    "build": "node build_deck.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  }
+}
