@@ -11,9 +11,9 @@ Streamlit dashboard and an EDA notebook read from the database.
 **Status:** the pipeline loads real data end to end. A run geocodes the ten
 cities, fetches their history and the seven-day forecast from Open-Meteo,
 loads hourly rows into staging, and rebuilds the daily marts. Every run is
-recorded in the `ops` schema. The data quality checks and the dashboard are
-still being built: the checks step currently passes without checking
-anything, and the dashboard is a placeholder page.
+recorded in the `ops` schema. The dashboard, the EDA notebook and the slides
+are done. The data quality checks are still being built: the checks step
+currently passes without checking anything.
 
 ## Running it
 
@@ -34,6 +34,11 @@ The first start builds two images and takes a few minutes. After that:
 | Airflow | http://localhost:8080, login `admin` / `admin` |
 | Dashboard | http://localhost:8501 |
 | PostgreSQL | `localhost:5432`, database `weather`; roles and passwords are in `.env` |
+
+The EDA notebook has its own container, which `docker compose up` does not
+start. Once some history is loaded, run `make notebook` and open
+http://localhost:8888/lab/tree/notebooks/eda.ipynb. The notebook is also
+committed with its output, so it can be read on GitHub without running it.
 
 The DAG starts unpaused and runs once a day over the last 14 days. To load
 history, trigger it with a start date:
@@ -67,6 +72,9 @@ docker save il-weather-airflow:local il-weather-dashboard:local postgres:16.9-bo
   | gzip > il-weather-images.tar.gz
 ```
 
+To keep the notebook as well, run `make notebook` once and add
+`il-weather-notebook:local` to the `docker save` line.
+
 On another machine, or after the images have been removed, load the file and
 start in sample mode. No network access is needed:
 
@@ -97,6 +105,8 @@ The Makefile wraps the same commands. `make help` lists them all.
 | `make run` | Trigger an ordinary run now |
 | `make backfill` | Trigger a run from 2021-01-01 to today |
 | `make psql` | Open `psql` on the `weather` database |
+| `make notebook` | Start JupyterLab for the EDA notebook |
+| `make notebook-run` | Re-run every cell of the notebook and save the output |
 | `make reset` | Stop everything and delete the database |
 
 ## Working on it
@@ -121,6 +131,8 @@ time the stack starts.
 | [Technical Design](docs/TECHNICAL_DESIGN.md) | How it is built: architecture, data model, the DAG, quality checks, build order |
 | [Team Roles](docs/TEAM_ROLES.md) | Who owns what |
 | [Contributing](CONTRIBUTING.md) | Branches, pull requests, commits |
+| [EDA notebook](notebooks/eda.ipynb) | The six questions from the blueprint, one chart each |
+| [Slides](slides/README.md) | The presentation deck and how it is built |
 
 ![Architecture](docs/img/architecture.svg)
 
