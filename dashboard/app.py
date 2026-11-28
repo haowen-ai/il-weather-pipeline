@@ -1,54 +1,31 @@
-"""Placeholder dashboard.
+"""Illinois Weather Pipeline dashboard: four pages (Technical Design, section 10).
 
-It proves that the service starts and can read the database with the read-only
-role. The four pages described in section 10 of the Technical Design replace
-this file.
+Explore, Compare, Forecast, and Pipeline health. Each page is a file in
+``views/``; shared database access, units, and chart style are in
+``common.py``.
 """
 
-import os
-
-import psycopg2
 import streamlit as st
 
-DATABASE_BY_SOURCE = {"api": "weather", "sample": "weather_sample"}
+st.set_page_config(page_title="Illinois Weather Pipeline", page_icon="🌦️", layout="wide")
 
-st.set_page_config(page_title="Illinois Weather Pipeline", layout="wide")
-st.title("Illinois Weather Pipeline")
-st.caption("Weather data by Open-Meteo.com (CC BY 4.0)")
+pages = st.navigation(
+    [
+        st.Page("views/explore.py", title="Explore", icon=":material/show_chart:", default=True),
+        st.Page("views/compare.py", title="Compare cities", icon=":material/compare_arrows:"),
+        st.Page("views/forecast.py", title="Forecast", icon=":material/partly_cloudy_day:"),
+        st.Page("views/health.py", title="Pipeline health", icon=":material/monitor_heart:"),
+    ]
+)
 
-source = os.environ.get("WEATHER_SOURCE", "api")
-database = DATABASE_BY_SOURCE.get(source, "weather")
-
-try:
-    conn = psycopg2.connect(
-        host=os.environ.get("WEATHER_DB_HOST", "localhost"),
-        port=int(os.environ.get("WEATHER_DB_PORT", "5432")),
-        dbname=database,
-        user="weather_reader",
-        password=os.environ.get("WEATHER_READER_PASSWORD", ""),
-        connect_timeout=5,
+with st.sidebar:
+    st.segmented_control(
+        "Units",
+        ["US", "Metric"],
+        default="US",
+        required=True,
+        key="units",
+        help="US: °F, mph, inches. Metric: °C, km/h, mm (snowfall in cm), as stored.",
     )
-except psycopg2.Error as exc:
-    st.error(f"Cannot reach the database: {exc}")
-    st.stop()
 
-with conn, conn.cursor() as cur:
-    cur.execute(
-        """
-        SELECT run_id, run_type, status, window_start, window_end,
-               started_at, duration_s
-        FROM ops.pipeline_runs
-        ORDER BY started_at DESC
-        LIMIT 20
-        """
-    )
-    columns = [c.name for c in cur.description]
-    rows = cur.fetchall()
-conn.close()
-
-st.success(f"Connected to `{database}` as the read-only role.")
-st.subheader("Recent pipeline runs")
-if rows:
-    st.dataframe([dict(zip(columns, row)) for row in rows], use_container_width=True)
-else:
-    st.info("No runs yet. Trigger the `illinois_weather` DAG to create one.")
+pages.run()
