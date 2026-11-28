@@ -117,7 +117,8 @@ const axisText = { catAxisLabelColor: MUTED, valAxisLabelColor: MUTED, catAxisLa
 	legendFontFace: "Arial", legendFontSize: 11, legendColor: MUTED, dataLabelFontFace: "Arial" };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const HOURS = Array.from({ length: 24 }, (_, h) => (h === 0 ? "12 am" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`));
+// Every sixth hour labelled, the rest blank: Google Slides ignores catAxisLabelFrequency.
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ 0: "12 am", 6: "6 am", 12: "noon", 18: "6 pm" })[h] ?? " ");
 const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
 const SOURCE = "Open-Meteo.com (CC BY 4.0), ECMWF IFS model output. Complete local days only.";
 const source = (slide) => text(slide, `Source: ${SOURCE}`, { x: 0.5, y: 6.5, w: 9.0, h: 0.3, fontSize: 10, color: MUTED });
@@ -227,7 +228,7 @@ for (const [i, season] of ["summer", "winter"].entries()) {
 	const label = season === "summer" ? "Summer afternoons (Jun–Aug, noon–6 pm)" : "Winter nights (Dec–Feb, midnight–6 am)";
 	s.addChart(pres.charts.LINE, ["Chicago", "Evanston", "Moline"].map((c) => ({ name: c === "Moline" ? "Moline (inland)" : c, labels: HOURS, values: q[c] })), {
 		x: 0.4 + i * 4.65, y: 1.35, w: 4.55, h: 3.55, ...axisText, chartColors: [HEX.accent1, HEX.accent2, HEX.accent3],
-		lineSize: 2, lineDataSymbol: "none", lineDash: ["solid", "solid", "dash"], catAxisLabelFrequency: 6,
+		lineSize: 2, lineDataSymbol: "none", lineDash: ["solid", "solid", "dash"], catAxisLabelRotate: 0,
 		showTitle: true, title: `${label}: Chicago ${signed(q.window.Chicago)}°F, Evanston ${signed(q.window.Evanston)}°F`,
 		titleFontSize: 11, showLegend: i === 1, legendPos: "b", valAxisMinVal: -4, valAxisMaxVal: 4, valAxisMajorUnit: 2,
 		valAxisTitle: "°F vs Rockford, same hour", showValAxisTitle: i === 0, valAxisTitleFontSize: 10, valAxisTitleColor: MUTED,
@@ -262,7 +263,8 @@ s.addNotes("~0:50. Hannah. Yes, Chicago's cell is windiest, first in all four se
 // ------------------------------------------------------------------ 9. Q5 + Q6
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
 s.addText("Snow fades going south; 23 Dec 2022 was the standout day", { placeholder: "title" });
-s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: D.q5.order, values: D.q5.snow_in }], {
+// Values rounded here because Google Slides ignores data-label number formats.
+s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: D.q5.order, values: D.q5.snow_in.map(Math.round) }], {
 	x: 0.4, y: 1.35, w: 4.9, h: 4.95, barDir: "bar", ...axisText, chartColors: [HEX.accent1], catAxisOrientation: "maxMin",
 	valAxisMinVal: 0, showLegend: false, showTitle: true, title: "Snowfall per season (in), north to south",
 	showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
@@ -314,6 +316,22 @@ function applyTheme(file, theme) {
 		const next = xml.replace(/<a:clrScheme name="[^"]*">[\s\S]*?<\/a:clrScheme>/, scheme);
 		if (next === xml) throw new Error("No colour scheme found in the theme part.");
 		zip.file(part, next);
+
+		// pptxgenjs writes category labels as a multi-level reference, which Google Slides cannot
+		// read (it shows 1, 2, 3...). Rewrite them as the ordinary single-level string reference.
+		for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
+			const chart = await zip.file(name).async("string");
+			zip.file(name, chart.replace(/<c:cat>([\s\S]*?)<\/c:cat>/g, (block) => block
+				.replace(/multiLvlStrRef>/g, "strRef>").replace(/multiLvlStrCache>/g, "strCache>")
+				.replace(/<\/?c:lvl>/g, "")));
+		}
+
+		// Hour axes have 24 narrow slots, so PowerPoint tilts their labels. Keep every category axis
+		// horizontal; the blank hour labels leave room for the four that are shown.
+		for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
+			const chart = await zip.file(name).async("string");
+			zip.file(name, chart.replace(/(<c:catAx>[\s\S]*?<c:txPr>\s*)<a:bodyPr\/>/g, '$1<a:bodyPr rot="0" vert="horz"/>'));
+		}
 
 		// pptxgenjs writes a per-series lineDash array as one invalid value; give each series its own.
 		for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
