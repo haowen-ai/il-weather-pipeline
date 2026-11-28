@@ -9,19 +9,20 @@ anything.
 
 The notebook reads the `weather` database as the read-only `weather_reader`
 role, using the password in `.env`. Start the stack and load history first
-(see the main README), then:
+(see the main README). The stack includes a JupyterLab container, so the
+notebook is at http://localhost:8888/lab/tree/notebooks/eda.ipynb with nothing
+to install. It needs at least a full year of history: with only the last 14
+days the season charts fail. To re-run every cell and save the output in place:
 
 ```
-conda create -n ilwx python=3.11        # or any Python 3.11 virtualenv
-conda activate ilwx
+make notebook-run
+```
+
+Without Docker, any Python 3.11 environment works too:
+
+```
 pip install -r notebooks/requirements.txt
 jupyter lab notebooks/eda.ipynb
-```
-
-To re-run every cell and save the output in place:
-
-```
-jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
 
 ## What it uses
