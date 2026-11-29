@@ -1,0 +1,4 @@
+# Keep LF line endings in every checkout, including on Windows, so shell
+# scripts mounted into the Linux containers still run.
+* text=auto eol=lf
+*.bat text eol=crlf
