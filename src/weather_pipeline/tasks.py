@@ -323,7 +323,32 @@ def transform(ctx: RunContext) -> StepResult:
 def run_quality_checks(ctx: RunContext) -> StepResult:
     """Run the checks, store every result, and raise if a blocking one fails.
 
-    Placeholder: does nothing.
+    ``rows_in`` is the staging rows in the run's window, ``rows_out`` the
+    results written to ``ops.dq_results``. A blocking failure raises
+    :class:`~weather_pipeline.quality.QualityCheckFailed` after the results
+    are committed, so they are visible even though the run fails.
     """
-    log.info("placeholder run_quality_checks for run %s", ctx.run_id)
-    return StepResult()
+    from weather_pipeline import db
+    from weather_pipeline.config import load_pipeline_config
+    from weather_pipeline.quality import CheckWindow, run_checks, thresholds_from_config
+
+    settings = get_settings()
+    cities = tuple(
+        (c["name"], c["admin1"], c["country_code"])
+        for c in _configured_locations(settings)
+    )
+    window = CheckWindow(
+        run_id=ctx.run_id,
+        run_type=ctx.run_type,
+        window_start=ctx.window_start,
+        window_end=ctx.window_end,
+        as_of=ctx.as_of,
+        cities=cities,
+    )
+    thresholds = thresholds_from_config(load_pipeline_config(settings))
+    conn = db.connect(settings)
+    try:
+        report = run_checks(conn, window, thresholds)
+    finally:
+        conn.close()
+    return StepResult(rows_in=report.rows_checked, rows_out=len(report.results))
