@@ -209,7 +209,7 @@ s.addNotes("~1:15. OWNERS: Haowen / Hyejin. Numbers are from ops.pipeline_runs a
 // ------------------------------------------------------------------ 6. Q1
 pres.addSection({ title: sections.findings });
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText(`Downstate is ${Math.round(D.q1.winter)}°F warmer in winter, only ${Math.round(D.q1.summer)}°F in summer`, { placeholder: "title" });
+s.addText(`Carbondale is ${Math.round(D.q1.winter)}°F warmer than Rockford in winter, only ${Math.round(D.q1.summer)}°F in summer`, { placeholder: "title" });
 s.addChart(pres.charts.LINE, [{ name: "Carbondale minus Rockford", labels: MONTHS, values: D.q1.months }], {
 	x: 0.4, y: 1.35, w: 6.1, h: 4.9, ...axisText, chartColors: [HEX.accent1], lineSize: 3, lineDataSymbol: "circle",
 	lineDataSymbolSize: 7, showLegend: false, showTitle: true, title: "Carbondale minus Rockford, daily mean (°F)",
