@@ -1,5 +1,7 @@
-// Builds slides/illinois_weather_deck.pptx from data/findings.json and the
-// Northwestern template's background images in assets/.
+// Builds a draft deck, slides/draft_deck.pptx, from data/findings.json and the
+// Northwestern template's background images in assets/. The final deck,
+// illinois_weather_deck.pptx, is exported from Google Slides and is not
+// rebuilt by this script.
 //
 //   python slides/make_data.py      # refresh the numbers (needs the database)
 //   cd slides && npm install && npm run build
@@ -12,8 +14,8 @@ const path = require("path");
 const pptxgen = require("pptxgenjs");
 
 const HERE = __dirname;
-// DECK_OUT writes the deck somewhere else, e.g. to preview new slides without replacing this one.
-const OUT = process.env.DECK_OUT || path.join(HERE, "illinois_weather_deck.pptx");
+// DECK_OUT writes the draft somewhere else.
+const OUT = process.env.DECK_OUT || path.join(HERE, "draft_deck.pptx");
 const D = JSON.parse(fs.readFileSync(path.join(HERE, "data", "findings.json"), "utf8"));
 const asset = (f) => path.join(HERE, "assets", f);
 

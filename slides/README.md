@@ -1,30 +1,30 @@
 # Slides
 
-`illinois_weather_deck.pptx` is the final presentation: 11 slides for a
-12-minute talk including the live demo. It uses the Northwestern "2 Facets"
-template's backgrounds and is 4:3 like the template. Speaker notes on every
-slide give the speaker and a target time.
+`illinois_weather_deck.pptx` is the final presentation for 30 Nov 2026: 14
+slides for a talk of about 10 minutes including the live demo. It is an export
+of the team's Google Slides deck, which is the source of truth; if the Google
+deck changes, export it again (*File → Download → Microsoft PowerPoint*) and
+replace this file. Every slide has speaker notes.
 
-To present from Google Slides: *File → Import slides* (or upload the `.pptx`
-to Drive and open it with Google Slides). Charts are native PowerPoint charts,
-so they stay editable after the import.
-
-## Teammate slides
-
-Slides 3–5 carry a **DRAFT** tag naming who owns them. The bullets and numbers
-there are drafted from the Technical Design and the current `ops` tables. The
-owner should confirm or replace them and then delete the tag. The speaker notes
-on each of those slides list what to cover.
-
-| Slide | Owner |
+| Slides | Content |
 |---|---|
-| 3. Architecture | Haowen, Hyejin |
-| 4. Ingestion and SQL | Teresa, Shihyun |
-| 5. Run metrics and quality | Haowen, Hyejin |
+| 1–3 | Title, agenda, the data |
+| 4–6 | Architecture; ingestion and SQL; run metrics and quality |
+| 7–11 | Findings |
+| 12 | Live demo |
+| 13–14 | What we learned; questions |
 
-## Rebuilding
+In the export the charts are pictures, not editable charts. To change a chart,
+edit it in the Google deck or rebuild it as below.
 
-The findings slides are generated from the database, so the numbers match
+## Draft deck
+
+`build_deck.js` generated the first version of the deck and the findings
+slides. It writes `draft_deck.pptx` (not committed), so it never overwrites
+the final deck. The draft does not include edits made only in Google Slides:
+the teammates' slides, the agenda and the closing slides differ.
+
+The findings numbers come from the database, so they match
 `notebooks/eda.ipynb`. With the stack running and the notebook's `ilwx`
 environment (see `notebooks/README.md`):
 
@@ -35,18 +35,12 @@ cd slides && npm install && npm run build
 ```
 
 `make_data.py` reads the database as the read-only `weather_reader` role and
-uses complete days only. `build_deck.js` writes the deck from that JSON and the
-images in `assets/`. Rebuilding overwrites `illinois_weather_deck.pptx`, so make
-edits that should survive a rebuild in `build_deck.js`; once teammates start
-editing the deck in Google Slides, treat the Google copy as the source.
+uses complete days only. Rerunning it picks up newer data, so counts such as
+city-hours will be higher than on the final slides.
 
-To build new slides for the Google deck without replacing the repo's `.pptx`,
-write the deck somewhere else and import just those slides in Google Slides
-(*File → Import slides*):
-
-```
-DECK_OUT=/tmp/preview.pptx npm run build
-```
+To add a rebuilt slide to the Google deck, use *File → Import slides* and pick
+just that slide from `draft_deck.pptx`. `DECK_OUT=/path/to/file.pptx npm run build`
+writes the draft somewhere else.
 
 The two diagrams in `assets/` are renders of `docs/img/architecture.svg` and
 `docs/img/dag.svg`.
