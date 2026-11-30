@@ -40,5 +40,13 @@ images in `assets/`. Rebuilding overwrites `illinois_weather_deck.pptx`, so make
 edits that should survive a rebuild in `build_deck.js`; once teammates start
 editing the deck in Google Slides, treat the Google copy as the source.
 
+To build new slides for the Google deck without replacing the repo's `.pptx`,
+write the deck somewhere else and import just those slides in Google Slides
+(*File → Import slides*):
+
+```
+DECK_OUT=/tmp/preview.pptx npm run build
+```
+
 The two diagrams in `assets/` are renders of `docs/img/architecture.svg` and
 `docs/img/dag.svg`.

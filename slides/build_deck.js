@@ -12,7 +12,8 @@ const path = require("path");
 const pptxgen = require("pptxgenjs");
 
 const HERE = __dirname;
-const OUT = path.join(HERE, "illinois_weather_deck.pptx");
+// DECK_OUT writes the deck somewhere else, e.g. to preview new slides without replacing this one.
+const OUT = process.env.DECK_OUT || path.join(HERE, "illinois_weather_deck.pptx");
 const D = JSON.parse(fs.readFileSync(path.join(HERE, "data", "findings.json"), "utf8"));
 const asset = (f) => path.join(HERE, "assets", f);
 
@@ -263,25 +264,82 @@ text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 5.25, w: 3.3, h: 0
 source(s);
 s.addNotes("~0:50. Hannah. Yes, Chicago's cell is windiest, first in all four seasons, though only by 0.8 mph. Its cell sits near the shore and may include open water. The feels-like gap: winter wind chill (about 8-9°F) beats summer humidity (up to 6°F), and it barely changes with the hour.");
 
-// ------------------------------------------------------------------ 9. Q5 + Q6
+// ------------------------------------------------------------------ 9. Q5
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText("Snow fades going south; 23 Dec 2022 was the standout day", { placeholder: "title" });
-// Values rounded here because Google Slides ignores data-label number formats.
-// Reversed for the same reason as the wind chart: north ends up on top.
-s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: [...D.q5.order].reverse(), values: [...D.q5.snow_in].reverse().map(Math.round) }], {
-	x: 0.4, y: 1.35, w: 4.9, h: 4.95, barDir: "bar", ...axisText, chartColors: [HEX.accent1],
-	valAxisMinVal: 0, showLegend: false, showTitle: true, title: "Snowfall per season (in), north to south",
-	showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
-	valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q5 chart",
-});
+s.addText("Evanston is wettest March–October; snow fades going south", { placeholder: "title" });
 {
-	const top = D.q6[0];
-	stat(s, { x: 5.65, y: 1.4, w: 3.9, value: `${Math.round(Math.abs(top.departure))}°F colder`, size: 34, label: `than usual on ${top.date}: the coldest day for the date in ${top.cities} of 10 cities, and the windiest in 9` });
+	const E = D.q5_evanston;
+	const LIGHT = "C9C2DA";
+	// Two series overlapped 100% give each bar its own colour, as on the wind chart.
+	const warm = MONTHS.map((_, i) => i >= 2 && i <= 9);
+	const months = E.months_in.map((v) => Math.round(v * 10) / 10);
+	s.addChart(pres.charts.BAR, [
+		{ name: "March–October", labels: MONTHS.map((m) => m[0]), values: months.map((v, i) => (warm[i] ? v : 0)) },
+		{ name: "November–February", labels: MONTHS.map((m) => m[0]), values: months.map((v, i) => (warm[i] ? 0 : v)) },
+	], {
+		x: 0.4, y: 1.35, w: 5.5, h: 2.45, barDir: "col", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, LIGHT], valAxisMinVal: 0, valAxisMaxVal: 5, valAxisMajorUnit: 1,
+		showLegend: false, showTitle: true, titleFontSize: 11,
+		title: "Evanston, inches per month (purple: March–October)",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0;;;", dataLabelColor: MUTED, dataLabelFontSize: 9,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 35, objectName: "Q5 Evanston months chart",
+	});
+	const odd = E.hours_in.map((_, h) => E.top_hours.includes(h));
+	const hours = E.hours_in.map((v) => Math.round(v * 10000) / 10000);
+	s.addChart(pres.charts.BAR, [
+		{ name: "Hour", labels: HOURS, values: hours.map((v, h) => (odd[h] ? 0 : v)) },
+		{ name: "Likely artifact", labels: HOURS, values: hours.map((v, h) => (odd[h] ? v : 0)) },
+	], {
+		x: 0.4, y: 3.9, w: 5.5, h: 2.5, barDir: "col", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, HEX.accent2], valAxisMinVal: 0, valAxisMaxVal: 0.008, valAxisMajorUnit: 0.002,
+		valAxisLabelFormatCode: "0.000", catAxisLabelRotate: 0, showLegend: false, showTitle: true, titleFontSize: 11,
+		title: "Evanston, inches per local hour (orange: likely artifact)",
+		barGapWidthPct: 30, objectName: "Q5 Evanston hours chart",
+	});
+	// Reversed for the same reason as the wind chart: north ends up on top.
+	s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: [...D.q5.order].reverse(), values: [...D.q5.snow_in].reverse().map(Math.round) }], {
+		x: 6.1, y: 1.35, w: 3.5, h: 5.05, barDir: "bar", ...axisText, chartColors: [HEX.accent1],
+		valAxisMinVal: 0, showLegend: false, showTitle: true, titleFontSize: 11, title: "Snowfall per season (in)",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q5 snowfall chart",
+	});
+	source(s);
+	const list = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+	const snow = Object.fromEntries(D.q5.order.map((c, i) => [c, Math.round(D.q5.snow_in[i])]));
+	s.addNotes(`~0:40. Hannah. For rain and snow by month and hour, we feature Evanston. March to October averages ${E.warm_in} inches a month, November to February ${E.cold_in}: about ${E.ratio} times as much, and the warm months were wetter in all ${E.years} years. By hour of day there's no reliable peak. The two orange bars, 8 am and 8 pm, jump within a single hour at the same UTC time all year, and mostly in the two lakefront cells, so they're most likely an artifact of how the model output is put together, not weather. On the right, snowfall drops from about ${snow.Rockford} inches a season at Rockford to ${snow.Carbondale} at Carbondale. Other cities checked: ${list(E.similar_months)} follow Evanston's month-by-month pattern and the central and southern cities don't; only ${list(E.similar_hours)} shares the hourly pattern, with the same artifact.`);
 }
-caveat(s, { x: 5.65, y: 3.45, w: 3.85, h: 1.85, body: "“usual” means the 2021–present average for that time of year, not a 30-year climate normal. Six years is too short for a normal." });
-text(s, `Snow: ${D.q5.n_seasons} whole seasons, ${D.q5.seasons}.`, { x: 5.65, y: 5.5, w: 3.85, h: 0.5, fontSize: 12, color: MUTED });
-source(s);
-s.addNotes("~0:50. Hannah. Snowfall drops from about 27 inches a season at Rockford to 9 at Carbondale. For unusual days we ranked each day against the same city's days within 15 days of the date; the pre-Christmas 2022 arctic blast stands out. Other widespread extremes: warmth on 15 Dec 2021 and 29 Oct 2024, the 29 Nov 2025 snowstorm.");
+
+// ------------------------------------------------------------------ 10. Q6
+s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
+{
+	const rows = D.q6_city;
+	const counts = rows.reduce((m, r) => ({ ...m, [r.date]: (m[r.date] || 0) + 1 }), {});
+	const [mainDate, mainCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+	s.addText(`Each city's most unusual temperature day: ${mainDate} in ${mainCount} of ${rows.length} cities`, { placeholder: "title" });
+	// Reversed so the northernmost city is on top in both PowerPoint and Google Slides.
+	const order = [...rows].reverse();
+	const colder = order.map((r) => Math.round(-r.departure));
+	const isMain = order.map((r) => r.date === mainDate);
+	const others = [...new Set(rows.filter((r) => r.date !== mainDate).map((r) => r.date))];
+	s.addChart(pres.charts.BAR, [
+		{ name: mainDate, labels: order.map((r) => r.city), values: colder.map((v, i) => (isMain[i] ? v : 0)) },
+		{ name: others.join(", "), labels: order.map((r) => r.city), values: colder.map((v, i) => (isMain[i] ? 0 : v)) },
+	], {
+		x: 0.4, y: 1.35, w: 5.4, h: 4.95, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, HEX.accent2], valAxisMinVal: 0, valAxisMaxVal: 45,
+		showLegend: true, legendPos: "b", showTitle: true, titleFontSize: 11,
+		title: "°F below usual on each city's most unusual day",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0;;;", dataLabelColor: MUTED, dataLabelFontSize: 10,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q6 chart",
+	});
+	const top = D.q6[0];
+	stat(s, { x: 6.2, y: 1.4, w: 3.3, value: `${Math.round(Math.abs(top.departure))}°F colder`, size: 32, label: `than usual on ${top.date}: the coldest day for the date in ${top.cities} of 10 cities` });
+	caveat(s, { x: 6.2, y: 3.35, w: 3.3, h: 2.15, body: "“usual” means the 2021–present average for that time of year, not a 30-year climate normal. Six years is too short for a normal." });
+	text(s, "Each day ranked against the same city's days within ±15 days of the date, all years.", { x: 6.2, y: 5.65, w: 3.3, h: 0.6, fontSize: 11, color: MUTED });
+	source(s);
+	const other = rows.filter((r) => r.date !== mainDate);
+	s.addNotes(`~0:40. Hannah. For unusual days we ranked every day against the same city's days within 15 days of that date, across all six years. Taking each city's most extreme temperature day, ${mainDate}, the pre-Christmas arctic blast, comes out on top in ${mainCount} of ${rows.length} cities, about ${Math.round(Math.abs(top.departure))} degrees colder than usual. ${other.map((r) => r.city).join(" and ")} had theirs on ${others.join(", ")}, about ${Math.min(...other.map((r) => Math.round(-r.departure)))} to ${Math.max(...other.map((r) => Math.round(-r.departure)))} degrees colder; ${mainDate} was still the coldest day for its date there too, just not as far below usual. Keep the caveat in mind: usual means the 2021-to-now average, not a 30-year normal.`);
+}
 
 // ------------------------------------------------------------------ 10. demo
 pres.addSection({ title: sections.close });
