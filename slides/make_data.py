@@ -59,7 +59,8 @@ daily["temp_f"] = daily.temp_mean_c * 1.8 + 32
 hourly = query("""
     SELECT l.name AS city, h.observed_at, h.observed_at AT TIME ZONE l.timezone AS local_time,
            h.temperature_c::float8 AS t, h.apparent_temperature_c::float8 AS a,
-           h.snowfall_cm::float8 AS snow_cm, h.wind_speed_kmh::float8 AS w
+           h.snowfall_cm::float8 AS snow_cm, h.wind_speed_kmh::float8 AS w,
+           h.precipitation_mm::float8 AS precip_mm
     FROM staging.weather_hourly h JOIN core.locations l USING (location_id)
     JOIN mart.weather_daily d ON d.location_id = h.location_id
      AND d.local_date = (h.observed_at AT TIME ZONE l.timezone)::date
@@ -114,7 +115,8 @@ out["q2"] = q2
 
 # ------------------------------------------------------------ Q3 wind, Q4 feels-like
 wind = (hourly.groupby("city").w.mean() / 1.609344).sort_values(ascending=False)
-out["q3"] = {"order": wind.index.tolist(), "mph": [r1(v) for v in wind]}
+out["q3"] = {"order": wind.index.tolist(), "mph": [r1(v) for v in wind],
+             "mph_2dp": [round(float(v), 2) for v in wind]}
 hourly["gap_f"] = (hourly.a - hourly.t) * 1.8
 winter_gap = hourly[hourly.season == "Winter"].groupby("city").gap_f.mean()
 summer_pm = hourly[(hourly.season == "Summer") & hourly.hour.between(12, 17)].groupby("city").gap_f.mean()
@@ -134,6 +136,32 @@ avg = per_season.groupby("city").mean().reindex(north_to_south)
 seasons = sorted({y for _, y in whole})
 out["q5"] = {"order": north_to_south, "snow_in": [round(float(v), 2) for v in avg],
              "seasons": f"{seasons[0]}–{str(seasons[0] + 1)[2:]} to {seasons[-1]}–{str(seasons[-1] + 1)[2:]}", "n_seasons": len(seasons)}
+
+# ------------------------------------------------------------ Q5 Evanston precipitation by month and hour
+# Same rules as section 5b of the notebook: full calendar months for monthly totals, hours of
+# complete days by local clock hour (the value at a time stamp is the hour before it).
+mt = query("""SELECT city, year, month, precipitation_total_mm::float8 / 25.4 AS p
+              FROM mart.city_comparison_monthly WHERE complete_days = days_in_month""")
+p_month = mt.groupby(["city", "month"]).p.mean().unstack()
+p_hour = (hourly.groupby(["city", "hour"]).precip_mm.mean() / 25.4).unstack()
+WARM = list(range(3, 11))
+half = mt.assign(warm=mt.month.isin(WARM)).groupby(["city", "year", "warm"]).p.mean().unstack()
+wetter = (half[True] > half[False]).groupby("city").agg(["sum", "count"])
+r_month, r_hour = p_month.T.corr()["Evanston"].drop("Evanston"), p_hour.T.corr()["Evanston"].drop("Evanston")
+ev_m, ev_h = p_month.loc["Evanston"], p_hour.loc["Evanston"]
+ev_days = daily[daily.city == "Evanston"].local_date
+out["q5_evanston"] = {
+    "months_in": [round(float(v), 2) for v in ev_m], "hours_in": [round(float(v), 4) for v in ev_h],
+    "hour_mean_in": round(float(ev_h.mean()), 4),
+    "warm_in": round(float(ev_m[WARM].mean()), 1), "cold_in": round(float(ev_m.drop(WARM).mean()), 1),
+    "ratio": round(float(ev_m[WARM].mean() / ev_m.drop(WARM).mean()), 1),
+    "warm_wetter_years": int(wetter.loc["Evanston", "sum"]), "years": int(wetter.loc["Evanston", "count"]),
+    "first_day": f"{ev_days.min():%b %Y}", "last_day": f"{ev_days.max():%b %Y}",
+    "top_hours": sorted(int(h) for h in ev_h.nlargest(2).index),
+    "similar_months": [c for c in north_to_south if c in r_month.index and r_month[c] >= 0.8],
+    "similar_hours": [c for c in north_to_south if c in r_hour.index and r_hour[c] >= 0.8],
+    "warm_wetter_every_year": [c for c in north_to_south if c != "Evanston" and wetter.loc[c, "sum"] == wetter.loc[c, "count"]],
+}
 
 # ------------------------------------------------------------ Q6 widespread extremes
 FEATURES = {"temp_f": "both", "range_f": "both", "precip_in": "high", "wind_mph": "high", "snow_in": "high"}
@@ -164,6 +192,12 @@ events = (rec.groupby(["date", "feature", "direction"]).agg(cities=("city", "siz
           .reset_index().sort_values(["cities", "departure"], ascending=[False, True]))
 out["q6"] = [{"date": f"{e.date:%d %b %Y}", "feature": e.feature, "direction": e.direction,
               "cities": int(e.cities), "departure": r1(e.departure)} for e in events.head(6).itertuples()]
+
+# Each city's furthest-from-usual mean-temperature day among its rank-1 days (the notebook's
+# per-city table), so one chart in one unit shows every city.
+temp_rec = rec[rec.feature == "Mean temperature"].assign(size=lambda r: r.departure.abs())
+top = temp_rec.sort_values("size", ascending=False).groupby("city").head(1).set_index("city").loc[north_to_south]
+out["q6_city"] = [{"city": c, "date": f"{r.date:%d %b %Y}", "departure": r1(r.departure)} for c, r in top.iterrows()]
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(out, indent=1, default=float))

@@ -1,5 +1,7 @@
-// Builds slides/illinois_weather_deck.pptx from data/findings.json and the
-// Northwestern template's background images in assets/.
+// Builds a draft deck, slides/draft_deck.pptx, from data/findings.json and the
+// Northwestern template's background images in assets/. The final deck,
+// illinois_weather_deck.pptx, is exported from Google Slides and is not
+// rebuilt by this script.
 //
 //   python slides/make_data.py      # refresh the numbers (needs the database)
 //   cd slides && npm install && npm run build
@@ -12,7 +14,8 @@ const path = require("path");
 const pptxgen = require("pptxgenjs");
 
 const HERE = __dirname;
-const OUT = path.join(HERE, "illinois_weather_deck.pptx");
+// DECK_OUT writes the draft somewhere else.
+const OUT = process.env.DECK_OUT || path.join(HERE, "draft_deck.pptx");
 const D = JSON.parse(fs.readFileSync(path.join(HERE, "data", "findings.json"), "utf8"));
 const asset = (f) => path.join(HERE, "assets", f);
 
@@ -208,7 +211,7 @@ s.addNotes("~1:15. OWNERS: Haowen / Hyejin. Numbers are from ops.pipeline_runs a
 // ------------------------------------------------------------------ 6. Q1
 pres.addSection({ title: sections.findings });
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText(`Downstate is ${Math.round(D.q1.winter)}°F warmer in winter, only ${Math.round(D.q1.summer)}°F in summer`, { placeholder: "title" });
+s.addText(`Carbondale is ${Math.round(D.q1.winter)}°F warmer than Rockford in winter, only ${Math.round(D.q1.summer)}°F in summer`, { placeholder: "title" });
 s.addChart(pres.charts.LINE, [{ name: "Carbondale minus Rockford", labels: MONTHS, values: D.q1.months }], {
 	x: 0.4, y: 1.35, w: 6.1, h: 4.9, ...axisText, chartColors: [HEX.accent1], lineSize: 3, lineDataSymbol: "circle",
 	lineDataSymbolSize: 7, showLegend: false, showTitle: true, title: "Carbondale minus Rockford, daily mean (°F)",
@@ -240,7 +243,7 @@ s.addNotes("~1:00. Hannah. The gap flips sign around 10 am in summer, which look
 
 // ------------------------------------------------------------------ 8. Q3 + Q4
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText("Chicago is the windiest, and wind makes winter feel 9°F colder", { placeholder: "title" });
+s.addText("Chicago's model cell was windiest through 2024, then the lead vanished", { placeholder: "title" });
 {
 	// Horizontal bars draw the first category at the bottom, and Google Slides ignores a reversed
 	// axis, so the order is reversed here to put the windiest city on top in both apps.
@@ -250,38 +253,101 @@ s.addText("Chicago is the windiest, and wind makes winter feel 9°F colder", { p
 		{ name: "Chicago", labels: order, values: mph.map((v, i) => (isChicago[i] ? v : 0)) },
 		{ name: "Other cities", labels: order, values: mph.map((v, i) => (isChicago[i] ? 0 : v)) },
 	], {
-		x: 0.4, y: 1.35, w: 5.4, h: 4.95, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		x: 0.4, y: 1.35, w: 5.4, h: 4.3, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
 		chartColors: [HEX.accent1, "C9C2DA"], valAxisMinVal: 0, valAxisMaxVal: 11,
-		showLegend: false, showTitle: true, title: "Average wind speed (mph)", showValue: true,
+		showLegend: false, showTitle: true, title: `Average wind speed, ${F.first_day.slice(3)}–${F.last_day.slice(3)} (mph)`, showValue: true,
 		dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0;;;", dataLabelColor: MUTED, dataLabelFontSize: 10,
 		catAxisLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q3 chart",
 	});
 }
-stat(s, { x: 6.2, y: 1.5, w: 3.3, value: `${signed(D.q4.winter_city_value)}°F`, label: `feels-like gap on winter days in ${D.q4.winter_city}, at almost any hour` });
-stat(s, { x: 6.2, y: 3.35, w: 3.3, value: `${signed(D.q4.summer_city_value)}°F`, label: `humid summer afternoons in ${D.q4.summer_city}`, color: C.accent2 });
-text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 5.25, w: 3.3, h: 0.6, fontSize: 14, color: C.text1 });
+// Chicago's lead comes from before November 2024; see section 3 of the notebook.
+caveat(s, { x: 0.5, y: 5.75, w: 9.0, h: 0.6, body: "Chicago's wind dropped ~3 mph in Nov 2024, far more than any other city (none moved more than 1 mph): likely a change in the model data, not the weather." });
+stat(s, { x: 6.2, y: 1.5, w: 3.3, value: `${signed(D.q4.winter_all)}°F`, label: "feels-like gap on winter days, ten-city average, at almost any hour" });
+stat(s, { x: 6.2, y: 3.2, w: 3.3, value: `${signed(D.q4.summer_city_value)}°F`, label: `humid summer afternoons in ${D.q4.summer_city}`, color: C.accent2 });
+text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 4.85, w: 3.3, h: 0.6, fontSize: 14, color: C.text1 });
 source(s);
-s.addNotes("~0:50. Hannah. Yes, Chicago's cell is windiest, first in all four seasons, though only by 0.8 mph. Its cell sits near the shore and may include open water. The feels-like gap: winter wind chill (about 8-9°F) beats summer humidity (up to 6°F), and it barely changes with the hour.");
-
-// ------------------------------------------------------------------ 9. Q5 + Q6
-s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText("Snow fades going south; 23 Dec 2022 was the standout day", { placeholder: "title" });
-// Values rounded here because Google Slides ignores data-label number formats.
-// Reversed for the same reason as the wind chart: north ends up on top.
-s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: [...D.q5.order].reverse(), values: [...D.q5.snow_in].reverse().map(Math.round) }], {
-	x: 0.4, y: 1.35, w: 4.9, h: 4.95, barDir: "bar", ...axisText, chartColors: [HEX.accent1],
-	valAxisMinVal: 0, showLegend: false, showTitle: true, title: "Snowfall per season (in), north to south",
-	showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
-	valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q5 chart",
-});
 {
-	const top = D.q6[0];
-	stat(s, { x: 5.65, y: 1.4, w: 3.9, value: `${Math.round(Math.abs(top.departure))}°F colder`, size: 34, label: `than usual on ${top.date}: the coldest day for the date in ${top.cities} of 10 cities, and the windiest in 9` });
+	const mph = Object.fromEntries(D.q3.order.map((c, i) => [c, D.q3.mph_2dp[i]]));
+	const second = D.q3.order[1];
+	s.addNotes(`~0:35. Hannah. Is Chicago the windiest? Averaged over all six years, yes: ${mph.Chicago} mph against ${second}'s ${mph[second]}. But the lead disappears after November 2024. Chicago's wind dropped about 3 mph within a week while no other city moved more than about a mile an hour, which may be a model update rather than the weather. So we don't claim Chicago is windiest. The feels-like gap holds everywhere: in winter, wind makes it feel about 8 to 9 degrees colder; summer humidity adds at most 6. Winter has the wider gap.`);
 }
-caveat(s, { x: 5.65, y: 3.45, w: 3.85, h: 1.85, body: "“usual” means the 2021–present average for that time of year, not a 30-year climate normal. Six years is too short for a normal." });
-text(s, `Snow: ${D.q5.n_seasons} whole seasons, ${D.q5.seasons}.`, { x: 5.65, y: 5.5, w: 3.85, h: 0.5, fontSize: 12, color: MUTED });
-source(s);
-s.addNotes("~0:50. Hannah. Snowfall drops from about 27 inches a season at Rockford to 9 at Carbondale. For unusual days we ranked each day against the same city's days within 15 days of the date; the pre-Christmas 2022 arctic blast stands out. Other widespread extremes: warmth on 15 Dec 2021 and 29 Oct 2024, the 29 Nov 2025 snowstorm.");
+
+// ------------------------------------------------------------------ 9. Q5
+s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
+s.addText("Evanston is wettest March–October; snow fades going south", { placeholder: "title" });
+{
+	const E = D.q5_evanston;
+	const LIGHT = "C9C2DA";
+	// Two series overlapped 100% give each bar its own colour, as on the wind chart.
+	const warm = MONTHS.map((_, i) => i >= 2 && i <= 9);
+	const months = E.months_in.map((v) => Math.round(v * 10) / 10);
+	s.addChart(pres.charts.BAR, [
+		{ name: "March–October", labels: MONTHS.map((m) => m[0]), values: months.map((v, i) => (warm[i] ? v : 0)) },
+		{ name: "November–February", labels: MONTHS.map((m) => m[0]), values: months.map((v, i) => (warm[i] ? 0 : v)) },
+	], {
+		x: 0.4, y: 1.35, w: 5.5, h: 2.45, barDir: "col", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, LIGHT], valAxisMinVal: 0, valAxisMaxVal: 5, valAxisMajorUnit: 1,
+		showLegend: false, showTitle: true, titleFontSize: 11,
+		title: "Evanston, inches per month (purple: March–October)",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0;;;", dataLabelColor: MUTED, dataLabelFontSize: 9,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 35, objectName: "Q5 Evanston months chart",
+	});
+	const odd = E.hours_in.map((_, h) => E.top_hours.includes(h));
+	const hours = E.hours_in.map((v) => Math.round(v * 10000) / 10000);
+	s.addChart(pres.charts.BAR, [
+		{ name: "Hour", labels: HOURS, values: hours.map((v, h) => (odd[h] ? 0 : v)) },
+		{ name: "Likely artifact", labels: HOURS, values: hours.map((v, h) => (odd[h] ? v : 0)) },
+	], {
+		x: 0.4, y: 3.9, w: 5.5, h: 2.5, barDir: "col", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, HEX.accent2], valAxisMinVal: 0, valAxisMaxVal: 0.008, valAxisMajorUnit: 0.002,
+		valAxisLabelFormatCode: "0.000", catAxisLabelRotate: 0, showLegend: false, showTitle: true, titleFontSize: 11,
+		title: "Evanston, inches per local hour (orange: likely artifact)",
+		barGapWidthPct: 30, objectName: "Q5 Evanston hours chart",
+	});
+	// Reversed for the same reason as the wind chart: north ends up on top.
+	s.addChart(pres.charts.BAR, [{ name: "Snowfall per season", labels: [...D.q5.order].reverse(), values: [...D.q5.snow_in].reverse().map(Math.round) }], {
+		x: 6.1, y: 1.35, w: 3.5, h: 5.05, barDir: "bar", ...axisText, chartColors: [HEX.accent1],
+		valAxisMinVal: 0, showLegend: false, showTitle: true, titleFontSize: 11, title: "Snowfall per season (in)",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0", dataLabelColor: MUTED, dataLabelFontSize: 10,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q5 snowfall chart",
+	});
+	source(s);
+	const list = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+	const snow = Object.fromEntries(D.q5.order.map((c, i) => [c, Math.round(D.q5.snow_in[i])]));
+	s.addNotes(`~0:40. Hannah. Here we feature Evanston. March to October averages ${E.warm_in} inches a month, November to February ${E.cold_in}, about ${E.ratio} times as much, and that held in all ${E.years} years. By hour there's no reliable peak: the two orange bars jump within a single hour at the same UTC time, mostly in the lakefront cells, so they're likely a model artifact. Snowfall drops from about ${snow.Rockford} inches a season at Rockford to ${snow.Carbondale} at Carbondale. Other cities checked: ${list(E.similar_months)} share Evanston's monthly pattern; only ${list(E.similar_hours)} shares the hourly one.`);
+}
+
+// ------------------------------------------------------------------ 10. Q6
+s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
+{
+	const rows = D.q6_city;
+	const counts = rows.reduce((m, r) => ({ ...m, [r.date]: (m[r.date] || 0) + 1 }), {});
+	const [mainDate, mainCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+	s.addText(`Each city's most unusual temperature day: ${mainDate} in ${mainCount} of ${rows.length} cities`, { placeholder: "title" });
+	// Reversed so the northernmost city is on top in both PowerPoint and Google Slides.
+	const order = [...rows].reverse();
+	const colder = order.map((r) => Math.round(-r.departure));
+	const isMain = order.map((r) => r.date === mainDate);
+	const others = [...new Set(rows.filter((r) => r.date !== mainDate).map((r) => r.date))];
+	s.addChart(pres.charts.BAR, [
+		{ name: mainDate, labels: order.map((r) => r.city), values: colder.map((v, i) => (isMain[i] ? v : 0)) },
+		{ name: others.join(", "), labels: order.map((r) => r.city), values: colder.map((v, i) => (isMain[i] ? 0 : v)) },
+	], {
+		x: 0.4, y: 1.35, w: 5.4, h: 4.95, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		chartColors: [HEX.accent1, HEX.accent2], valAxisMinVal: 0, valAxisMaxVal: 45,
+		showLegend: true, legendPos: "b", showTitle: true, titleFontSize: 11,
+		title: "°F below usual on each city's most unusual day",
+		showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0;;;", dataLabelColor: MUTED, dataLabelFontSize: 10,
+		valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q6 chart",
+	});
+	const top = D.q6[0];
+	stat(s, { x: 6.2, y: 1.4, w: 3.3, value: `${Math.round(Math.abs(top.departure))}°F colder`, size: 32, label: `than usual on ${top.date}: the coldest day for the date in ${top.cities} of 10 cities` });
+	caveat(s, { x: 6.2, y: 3.35, w: 3.3, h: 2.15, body: "“usual” means the 2021–present average for that time of year, not a 30-year climate normal. Six years is too short for a normal." });
+	text(s, "Each day ranked against the same city's days within ±15 days of the date, all years.", { x: 6.2, y: 5.65, w: 3.3, h: 0.6, fontSize: 11, color: MUTED });
+	source(s);
+	const other = rows.filter((r) => r.date !== mainDate);
+	s.addNotes(`~0:40. Hannah. We ranked every day against the same city's days within 15 days of that date, across all six years. For temperature, ${mainDate}, the pre-Christmas arctic blast, was the most unusual day in ${mainCount} of ${rows.length} cities, about ${Math.round(Math.abs(top.departure))} degrees colder than usual. ${other.map((r) => r.city).join(" and ")} peaked on ${others.join(", ")}, though ${mainDate} was still the coldest for its date there too. Remember: usual means the 2021-to-now average, not a 30-year normal.`);
+}
 
 // ------------------------------------------------------------------ 10. demo
 pres.addSection({ title: sections.close });
