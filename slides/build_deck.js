@@ -241,7 +241,7 @@ s.addNotes("~1:00. Hannah. The gap flips sign around 10 am in summer, which look
 
 // ------------------------------------------------------------------ 8. Q3 + Q4
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });
-s.addText("Chicago is the windiest, and wind makes winter feel 9°F colder", { placeholder: "title" });
+s.addText("Chicago's model cell was windiest through 2024, then the lead vanished", { placeholder: "title" });
 {
 	// Horizontal bars draw the first category at the bottom, and Google Slides ignores a reversed
 	// axis, so the order is reversed here to put the windiest city on top in both apps.
@@ -251,18 +251,24 @@ s.addText("Chicago is the windiest, and wind makes winter feel 9°F colder", { p
 		{ name: "Chicago", labels: order, values: mph.map((v, i) => (isChicago[i] ? v : 0)) },
 		{ name: "Other cities", labels: order, values: mph.map((v, i) => (isChicago[i] ? 0 : v)) },
 	], {
-		x: 0.4, y: 1.35, w: 5.4, h: 4.95, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
+		x: 0.4, y: 1.35, w: 5.4, h: 4.3, barDir: "bar", barGrouping: "clustered", barOverlapPct: 100, ...axisText,
 		chartColors: [HEX.accent1, "C9C2DA"], valAxisMinVal: 0, valAxisMaxVal: 11,
-		showLegend: false, showTitle: true, title: "Average wind speed (mph)", showValue: true,
+		showLegend: false, showTitle: true, title: `Average wind speed, ${F.first_day.slice(3)}–${F.last_day.slice(3)} (mph)`, showValue: true,
 		dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0;;;", dataLabelColor: MUTED, dataLabelFontSize: 10,
 		catAxisLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, barGapWidthPct: 45, objectName: "Q3 chart",
 	});
 }
-stat(s, { x: 6.2, y: 1.5, w: 3.3, value: `${signed(D.q4.winter_city_value)}°F`, label: `feels-like gap on winter days in ${D.q4.winter_city}, at almost any hour` });
-stat(s, { x: 6.2, y: 3.35, w: 3.3, value: `${signed(D.q4.summer_city_value)}°F`, label: `humid summer afternoons in ${D.q4.summer_city}`, color: C.accent2 });
-text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 5.25, w: 3.3, h: 0.6, fontSize: 14, color: C.text1 });
+// Chicago's lead comes from before November 2024; see section 3 of the notebook.
+caveat(s, { x: 0.5, y: 5.75, w: 9.0, h: 0.6, body: "Chicago's wind dropped ~3 mph in Nov 2024 while other cities didn't: likely a change in the model data, not the weather." });
+stat(s, { x: 6.2, y: 1.5, w: 3.3, value: `${signed(D.q4.winter_all)}°F`, label: "feels-like gap on winter days, ten-city average, at almost any hour" });
+stat(s, { x: 6.2, y: 3.2, w: 3.3, value: `${signed(D.q4.summer_city_value)}°F`, label: `humid summer afternoons in ${D.q4.summer_city}`, color: C.accent2 });
+text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 4.85, w: 3.3, h: 0.6, fontSize: 14, color: C.text1 });
 source(s);
-s.addNotes("~0:50. Hannah. Yes, Chicago's cell is windiest, first in all four seasons, though only by 0.8 mph. Its cell sits near the shore and may include open water. The feels-like gap: winter wind chill (about 8-9°F) beats summer humidity (up to 6°F), and it barely changes with the hour.");
+{
+	const mph = Object.fromEntries(D.q3.order.map((c, i) => [c, D.q3.mph_2dp[i]]));
+	const second = D.q3.order[1];
+	s.addNotes(`~0:35. Hannah. Is Chicago the windiest? Averaged over all six years, yes: ${mph.Chicago} mph against ${second}'s ${mph[second]}. But the lead disappears after November 2024. Chicago's wind dropped about 3 mph within a week while the other cities didn't change, which may be a model update rather than the weather. So we don't claim Chicago is windiest. The feels-like gap holds everywhere: in winter, wind makes it feel about 8 to 9 degrees colder; summer humidity adds at most 6. Winter has the wider gap.`);
+}
 
 // ------------------------------------------------------------------ 9. Q5
 s = pres.addSlide({ masterName: "Content", sectionTitle: sections.findings });

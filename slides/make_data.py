@@ -115,7 +115,8 @@ out["q2"] = q2
 
 # ------------------------------------------------------------ Q3 wind, Q4 feels-like
 wind = (hourly.groupby("city").w.mean() / 1.609344).sort_values(ascending=False)
-out["q3"] = {"order": wind.index.tolist(), "mph": [r1(v) for v in wind]}
+out["q3"] = {"order": wind.index.tolist(), "mph": [r1(v) for v in wind],
+             "mph_2dp": [round(float(v), 2) for v in wind]}
 hourly["gap_f"] = (hourly.a - hourly.t) * 1.8
 winter_gap = hourly[hourly.season == "Winter"].groupby("city").gap_f.mean()
 summer_pm = hourly[(hourly.season == "Summer") & hourly.hour.between(12, 17)].groupby("city").gap_f.mean()
