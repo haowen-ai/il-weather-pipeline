@@ -259,7 +259,7 @@ s.addText("Chicago's model cell was windiest through 2024, then the lead vanishe
 	});
 }
 // Chicago's lead comes from before November 2024; see section 3 of the notebook.
-caveat(s, { x: 0.5, y: 5.75, w: 9.0, h: 0.6, body: "Chicago's wind dropped ~3 mph in Nov 2024 while other cities didn't: likely a change in the model data, not the weather." });
+caveat(s, { x: 0.5, y: 5.75, w: 9.0, h: 0.6, body: "Chicago's wind dropped ~3 mph in Nov 2024, far more than any other city (none moved more than 1 mph): likely a change in the model data, not the weather." });
 stat(s, { x: 6.2, y: 1.5, w: 3.3, value: `${signed(D.q4.winter_all)}°F`, label: "feels-like gap on winter days, ten-city average, at almost any hour" });
 stat(s, { x: 6.2, y: 3.2, w: 3.3, value: `${signed(D.q4.summer_city_value)}°F`, label: `humid summer afternoons in ${D.q4.summer_city}`, color: C.accent2 });
 text(s, "Winter has the wider gap, not summer.", { x: 6.2, y: 4.85, w: 3.3, h: 0.6, fontSize: 14, color: C.text1 });
@@ -267,7 +267,7 @@ source(s);
 {
 	const mph = Object.fromEntries(D.q3.order.map((c, i) => [c, D.q3.mph_2dp[i]]));
 	const second = D.q3.order[1];
-	s.addNotes(`~0:35. Hannah. Is Chicago the windiest? Averaged over all six years, yes: ${mph.Chicago} mph against ${second}'s ${mph[second]}. But the lead disappears after November 2024. Chicago's wind dropped about 3 mph within a week while the other cities didn't change, which may be a model update rather than the weather. So we don't claim Chicago is windiest. The feels-like gap holds everywhere: in winter, wind makes it feel about 8 to 9 degrees colder; summer humidity adds at most 6. Winter has the wider gap.`);
+	s.addNotes(`~0:35. Hannah. Is Chicago the windiest? Averaged over all six years, yes: ${mph.Chicago} mph against ${second}'s ${mph[second]}. But the lead disappears after November 2024. Chicago's wind dropped about 3 mph within a week while no other city moved more than about a mile an hour, which may be a model update rather than the weather. So we don't claim Chicago is windiest. The feels-like gap holds everywhere: in winter, wind makes it feel about 8 to 9 degrees colder; summer humidity adds at most 6. Winter has the wider gap.`);
 }
 
 // ------------------------------------------------------------------ 9. Q5
