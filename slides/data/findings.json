@@ -52,14 +52,14 @@
   }
  ],
  "facts": {
-  "hours": 517740,
-  "days": 21580,
-  "complete_days": 21550,
-  "db_mb": 105,
+  "hours": 518210,
+  "days": 21600,
+  "complete_days": 21560,
+  "db_mb": 108,
   "first_day": "01 Jan 2021",
-  "last_day": "25 Nov 2026",
+  "last_day": "26 Nov 2026",
   "backfill_s": 160,
-  "scheduled_s": 49,
+  "scheduled_s": 33,
   "backfill_api_calls": 72
  },
  "q1": {
@@ -311,6 +311,74 @@
   "seasons": "2021\u201322 to 2025\u201326",
   "n_seasons": 5
  },
+ "q5_evanston": {
+  "months_in": [
+   2.51,
+   1.87,
+   3.75,
+   3.66,
+   3.31,
+   3.96,
+   4.51,
+   4.31,
+   3.96,
+   3.69,
+   2.19,
+   2.74
+  ],
+  "hours_in": [
+   0.0042,
+   0.0037,
+   0.004,
+   0.0041,
+   0.0033,
+   0.0037,
+   0.0042,
+   0.004,
+   0.0072,
+   0.0059,
+   0.0054,
+   0.0044,
+   0.0046,
+   0.0038,
+   0.0047,
+   0.0053,
+   0.0039,
+   0.0045,
+   0.0047,
+   0.004,
+   0.0073,
+   0.0055,
+   0.0042,
+   0.0044
+  ],
+  "hour_mean_in": 0.0046,
+  "warm_in": 3.9,
+  "cold_in": 2.3,
+  "ratio": 1.7,
+  "warm_wetter_years": 6,
+  "years": 6,
+  "first_day": "Jan 2021",
+  "last_day": "Nov 2026",
+  "top_hours": [
+   8,
+   20
+  ],
+  "similar_months": [
+   "Rockford",
+   "Chicago",
+   "Moline"
+  ],
+  "similar_hours": [
+   "Chicago"
+  ],
+  "warm_wetter_every_year": [
+   "Rockford",
+   "Chicago",
+   "Moline",
+   "Quincy"
+  ]
+ },
  "q6": [
   {
    "date": "23 Dec 2022",
@@ -353,6 +421,58 @@
    "direction": "low",
    "cities": 8,
    "departure": -34.5
+  }
+ ],
+ "q6_city": [
+  {
+   "city": "Rockford",
+   "date": "23 Dec 2022",
+   "departure": -36.8
+  },
+  {
+   "city": "Evanston",
+   "date": "23 Dec 2022",
+   "departure": -36.1
+  },
+  {
+   "city": "Chicago",
+   "date": "23 Dec 2022",
+   "departure": -36.1
+  },
+  {
+   "city": "Moline",
+   "date": "14 Jan 2024",
+   "departure": -38.4
+  },
+  {
+   "city": "Peoria",
+   "date": "23 Dec 2022",
+   "departure": -37.1
+  },
+  {
+   "city": "Bloomington",
+   "date": "23 Dec 2022",
+   "departure": -37.6
+  },
+  {
+   "city": "Champaign",
+   "date": "23 Dec 2022",
+   "departure": -37.5
+  },
+  {
+   "city": "Quincy",
+   "date": "14 Jan 2024",
+   "departure": -39.7
+  },
+  {
+   "city": "Springfield",
+   "date": "23 Dec 2022",
+   "departure": -36.7
+  },
+  {
+   "city": "Carbondale",
+   "date": "23 Dec 2022",
+   "departure": -37.0
   }
  ]
 }
